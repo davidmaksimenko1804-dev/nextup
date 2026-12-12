@@ -1,0 +1,17 @@
+{
+  "name": "NextUp — Розклад",
+  "short_name": "NextUp",
+  "start_url": "/nextup/",
+  "scope": "/nextup/",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='115' fill='%231d4ed8'/%3E%3Ccircle cx='256' cy='256' r='135' fill='none' stroke='%23ffffff' stroke-width='34'/%3E%3Cpath d='M256 170v92l60 38' fill='none' stroke='%23ffffff' stroke-width='34' stroke-linecap='round'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
