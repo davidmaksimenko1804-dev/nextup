@@ -27,7 +27,7 @@ button{cursor:pointer}
 .icon-btn{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;transition:transform .18s cubic-bezier(.34,1.56,.64,1),background .2s;flex-shrink:0}
 .icon-btn:active{transform:scale(.88);background:rgba(255,255,255,.1)}
 .icon-btn svg{width:20px;height:20px;stroke:var(--text);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.widget-card{position:relative;overflow:hidden;min-height:250px;border-radius:var(--radius,28px);isolation:isolate;transition:border-radius .3s,box-shadow .3s,outline .25s;box-shadow:0 30px 60px -24px rgba(0,0,0,.6),0 8px 20px -8px rgba(0,0,0,.4);background:var(--accent)}
+.widget-card{position:relative;overflow:hidden;min-height:250px;border-radius:var(--radius,28px);isolation:isolate;transition:border-radius .3s,box-shadow .3s,outline .25s;box-shadow:0 30px 60px -24px rgba(0,0,0,.6),0 8px 20px -8px rgba(0,0,0,.4),inset 0 1px 1px rgba(255,255,255,.25),0 0 40px -10px var(--accent);background:var(--accent)}
 .widget-card.cropping{outline:2px solid var(--accent);outline-offset:3px;cursor:grab}
 .widget-card.cropping:active{cursor:grabbing}
 .widget-photo-wrap{position:absolute;inset:0;z-index:0;overflow:hidden;display:none;touch-action:none}
@@ -55,7 +55,7 @@ button{cursor:pointer}
 .widget-bottom{display:flex;flex-direction:column;gap:10px}
 .widget-bottom.hidden{display:none!important}
 .widget-countdown{display:flex;align-items:baseline;gap:10px;line-height:1}
-.widget-countdown .time{font-family:var(--timer-font,-apple-system);font-size:2.8em;font-weight:800;font-variant-numeric:tabular-nums;font-feature-settings:"tnum";letter-spacing:-2px;text-shadow:0 2px 8px rgba(0,0,0,.3)}
+.widget-countdown .time{font-family:var(--timer-font,-apple-system);font-size:2.8em;font-weight:var(--timer-weight,800);font-variant-numeric:tabular-nums;font-feature-settings:"tnum";letter-spacing:-2px;text-shadow:0 2px 8px rgba(0,0,0,.3);transition:font-weight .25s}
 .widget-countdown .label{font-size:.72em;font-weight:600;letter-spacing:.3px;opacity:.78;text-transform:uppercase}
 .progress-track{height:4px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden;position:relative}
 .progress-track.hidden{display:none}
@@ -176,6 +176,10 @@ button{cursor:pointer}
 .theme-preset-preview.dark{background:linear-gradient(135deg,#1c1c1e,#0a0a0a)}
 .theme-preset-preview.light{background:linear-gradient(135deg,#f2f2f7,#e5e5ea)}
 .theme-preset-preview.cyber{background:linear-gradient(135deg,#ff006e,#8338ec,#3a86ff)}
+.theme-preset-preview.titan{background:linear-gradient(135deg,#18181b,#09090b);border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 1px rgba(255,255,255,.22)}
+.theme-preset-preview.aurora{background:linear-gradient(135deg,#064e3b,#1e3a8a);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 1px rgba(255,255,255,.25)}
+.theme-preset-preview.sunset{background:linear-gradient(135deg,#4c1d95,#9a3412)}
+.theme-preset-preview.cream{background:linear-gradient(135deg,#f5f5f4,#e7e5e4);border:1px solid rgba(0,0,0,.08)}
 .theme-preset-name{font-size:13px;font-weight:600;color:var(--text);letter-spacing:-.2px}
 .theme-preset-desc{font-size:11px;color:var(--text-dim);margin-top:2px}
 .settings-group{display:flex;flex-direction:column;gap:14px;padding:18px 0;border-bottom:1px solid var(--border)}
@@ -195,6 +199,14 @@ button{cursor:pointer}
 .timer-style-btn.active{border-color:var(--accent);color:var(--text);background:rgba(10,132,255,.1)}
 .timer-style-btn .preview{font-size:15px;font-weight:800;letter-spacing:-.5px;color:var(--text)}
 .timer-style-btn .label{font-size:10px;text-transform:uppercase;letter-spacing:.3px;opacity:.7}
+.radius-options,.weight-options{display:grid;gap:8px}
+.radius-options{grid-template-columns:1fr 1fr 1fr}
+.weight-options{grid-template-columns:1fr 1fr}
+.opt-btn{padding:11px 8px;border-radius:10px;background:rgba(255,255,255,.05);border:1.5px solid var(--border);color:var(--text-dim);font-size:12px;font-weight:600;transition:transform .15s,border-color .2s,color .2s;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.2}
+.opt-btn:active{transform:scale(.95)}
+.opt-btn.active{border-color:var(--accent);color:var(--text);background:rgba(10,132,255,.1)}
+.opt-btn small{font-size:10px;opacity:.6;font-weight:500}
+body.theme-light .opt-btn{background:rgba(0,0,0,.04)}
 .row-actions{display:flex;gap:8px}
 .row-actions .btn{flex:1;font-size:13px;padding:11px 10px}
 .hint{font-size:12px;color:var(--text-dim);padding:12px;background:rgba(255,255,255,.04);border-radius:10px;line-height:1.55;border:1px solid var(--border)}
@@ -259,7 +271,6 @@ body.theme-light .app-title{background:linear-gradient(180deg,#1c1c1e,#48484a);-
 <div class="lessons-swipe-area" id="lessonsSwipeArea"><section class="lessons-list" id="lessonsList"></section></div>
 <button class="fab" id="addBtn" aria-label="Додати урок"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 </div>
-
 <div class="modal-overlay" id="lessonModal">
 <div class="modal-sheet">
 <div class="sheet-handle"></div>
@@ -278,7 +289,6 @@ body.theme-light .app-title{background:linear-gradient(180deg,#1c1c1e,#48484a);-
 </form>
 </div>
 </div>
-
 <div class="modal-overlay" id="settingsModal">
 <div class="modal-sheet">
 <div class="sheet-handle"></div>
@@ -290,6 +300,10 @@ body.theme-light .app-title{background:linear-gradient(180deg,#1c1c1e,#48484a);-
 <button class="theme-preset" data-theme="dark"><div class="theme-preset-preview dark"></div><div><div class="theme-preset-name">Глибокий темний</div><div class="theme-preset-desc">Стриманий стиль</div></div></button>
 <button class="theme-preset" data-theme="light"><div class="theme-preset-preview light"></div><div><div class="theme-preset-name">Світлий мінімалізм</div><div class="theme-preset-desc">Чистий дизайн</div></div></button>
 <button class="theme-preset" data-theme="cyber"><div class="theme-preset-preview cyber"></div><div><div class="theme-preset-name">Кіберпанк</div><div class="theme-preset-desc">Яскраві неони</div></div></button>
+<button class="theme-preset" data-theme="titan"><div class="theme-preset-preview titan"></div><div><div class="theme-preset-name">Опівнічний титан</div><div class="theme-preset-desc">Графіт + рамка</div></div></button>
+<button class="theme-preset" data-theme="aurora"><div class="theme-preset-preview aurora"></div><div><div class="theme-preset-name">Північне сяйво</div><div class="theme-preset-desc">Скляний градієнт</div></div></button>
+<button class="theme-preset" data-theme="sunset"><div class="theme-preset-preview sunset"></div><div><div class="theme-preset-name">Захід сонця</div><div class="theme-preset-desc">Фіолет → теракота</div></div></button>
+<button class="theme-preset" data-theme="cream"><div class="theme-preset-preview cream"></div><div><div class="theme-preset-name">Теплий крем</div><div class="theme-preset-desc">Світлий преміум</div></div></button>
 </div>
 </div>
 <div class="settings-group">
@@ -323,7 +337,15 @@ body.theme-light .app-title{background:linear-gradient(180deg,#1c1c1e,#48484a);-
 <h3 class="group-title">Текст</h3>
 <label class="field"><span>Колір тексту</span><input type="color" id="textColor" value="#ffffff"/></label>
 <label class="field"><span>Розмір шрифту <b id="fontSizeVal">16px</b></span><input type="range" id="fontSizeRange" min="12" max="26" value="16"/></label>
-<label class="field"><span>Скруглення <b id="radiusVal">28px</b></span><input type="range" id="radiusRange" min="0" max="40" value="28"/></label>
+<div class="field"><span>Скруглення картки</span><div class="radius-options" id="radiusOptions">
+<button type="button" class="opt-btn" data-radius="20">Класика<br><small>20px</small></button>
+<button type="button" class="opt-btn" data-radius="32">Округлі<br><small>32px</small></button>
+<button type="button" class="opt-btn" data-radius="40">Супер-еліпс<br><small>40px</small></button>
+</div></div>
+<div class="field"><span>Товщина цифр таймера</span><div class="weight-options" id="weightOptions">
+<button type="button" class="opt-btn" data-weight="300">Тонкий iOS<br><small>300</small></button>
+<button type="button" class="opt-btn" data-weight="700">Жирний<br><small>700</small></button>
+</div></div>
 </div>
 <div class="settings-group">
 <h3 class="group-title">Ефекти</h3>
@@ -350,7 +372,6 @@ body.theme-light .app-title{background:linear-gradient(180deg,#1c1c1e,#48484a);-
 <div class="form-actions"><button type="button" class="btn btn-ghost" id="resetSettingsBtn">Скинути дизайн</button><button type="button" class="btn btn-primary" id="closeSettingsBtn">Готово</button></div>
 </div>
 </div>
-
 <div class="action-sheet" id="actionSheet">
 <div class="action-sheet-inner">
 <div class="action-sheet-group">
@@ -362,7 +383,6 @@ body.theme-light .app-title{background:linear-gradient(180deg,#1c1c1e,#48484a);-
 </div>
 </div>
 <div class="toast" id="toast"></div>
-
 <script>
 "use strict";
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -380,9 +400,13 @@ const THEMES={
 glass:{bgColor:"#0a84ff",bgImage:null,tint:35,textColor:"#ffffff",fontSize:16,radius:28,wallpaper:true,lightMode:false,zoom:100,posX:50,posY:50,accent:"#0a84ff",timerStyle:"standard"},
 dark:{bgColor:"#1c1c1e",bgImage:null,tint:25,textColor:"#ffffff",fontSize:16,radius:22,wallpaper:false,lightMode:false,zoom:100,posX:50,posY:50,accent:"#0a84ff",timerStyle:"standard"},
 light:{bgColor:"#f2f2f7",bgImage:null,tint:0,textColor:"#1c1c1e",fontSize:16,radius:24,wallpaper:false,lightMode:true,zoom:100,posX:50,posY:50,accent:"#0a84ff",timerStyle:"standard"},
-cyber:{bgColor:"#8338ec",bgImage:null,tint:45,textColor:"#ffffff",fontSize:17,radius:28,wallpaper:true,lightMode:false,zoom:100,posX:50,posY:50,accent:"#bf5af2",timerStyle:"mono"}
+cyber:{bgColor:"#8338ec",bgImage:null,tint:45,textColor:"#ffffff",fontSize:17,radius:28,wallpaper:true,lightMode:false,zoom:100,posX:50,posY:50,accent:"#bf5af2",timerStyle:"mono"},
+titan:{bgColor:"#18181b",bgImage:null,tint:20,textColor:"#ffffff",fontSize:16,radius:24,wallpaper:false,lightMode:false,zoom:100,posX:50,posY:50,accent:"#a1a1aa",timerStyle:"standard",borderGlow:true},
+aurora:{bgColor:"#064e3b",bgImage:null,tint:25,textColor:"#ffffff",fontSize:16,radius:28,wallpaper:true,lightMode:false,zoom:100,posX:50,posY:50,accent:"#34d399",timerStyle:"standard"},
+sunset:{bgColor:"#4c1d95",bgImage:null,tint:35,textColor:"#ffffff",fontSize:16,radius:28,wallpaper:true,lightMode:false,zoom:100,posX:50,posY:50,accent:"#fb923c",timerStyle:"standard"},
+cream:{bgColor:"#f5f5f4",bgImage:null,tint:0,textColor:"#1c1917",fontSize:16,radius:24,wallpaper:false,lightMode:true,zoom:100,posX:50,posY:50,accent:"#78716c",timerStyle:"standard"}
 };
-const DEFAULT_SETTINGS={...THEMES.glass,theme:"glass",demoMode:false};
+const DEFAULT_SETTINGS={...THEMES.glass,theme:"glass",demoMode:false,timerWeight:800};
 const DEFAULT_NOTIF={enabled:false,before:2,sent:{}};
 let state={lessons:Store.get(KEYS.lessons,[]),settings:{...DEFAULT_SETTINGS,...Store.get(KEYS.settings,{})},notif:{...DEFAULT_NOTIF,...Store.get(KEYS.notif,{})},selectedDay:new Date().getDay(),editingId:null,actionLessonId:null,isCropping:false,editingColor:LESSON_COLORS[0]};
 const saveLessons=()=>Store.set(KEYS.lessons,state.lessons),saveSettings=()=>Store.set(KEYS.settings,state.settings),saveNotif=()=>Store.set(KEYS.notif,state.notif);
@@ -439,16 +463,18 @@ card.addEventListener("touchstart",start,{passive:false});card.addEventListener(
 card.addEventListener("mousedown",start);document.addEventListener("mousemove",move);document.addEventListener("mouseup",end)}
 function syncCropSliders(){$("#zoomRange").value=state.settings.zoom;$("#zoomVal").textContent=state.settings.zoom+"%";$("#posXRange").value=Math.round(state.settings.posX);$("#posXVal").textContent=Math.round(state.settings.posX)+"%";$("#posYRange").value=Math.round(state.settings.posY);$("#posYVal").textContent=Math.round(state.settings.posY)+"%"}
 function applyWidgetStyle(){const s=state.settings,pw=$("#widgetPhotoWrap"),ph=$("#widgetPhoto"),g=$("#widgetGradient"),t=$("#widgetTint"),gl=$("#widgetGlass"),c=$("#widgetCard");document.documentElement.style.setProperty("--accent",s.accent);document.documentElement.style.setProperty("--timer-font",s.timerStyle==="mono"?'ui-monospace,Menlo,"SF Mono",monospace':s.timerStyle==="rounded"?'ui-rounded,-apple-system,sans-serif':'-apple-system,SF Pro Display,sans-serif');
+document.documentElement.style.setProperty("--timer-weight",String(s.timerWeight||800));
 if(s.bgImage){if(ph.src!==s.bgImage){ph.src=s.bgImage;ph.onload=()=>updatePhotoDisplay()}pw.classList.add("active");g.classList.add("hidden");gl.classList.add("disabled");gl.style.display="none"}else{pw.classList.remove("active");ph.removeAttribute("src");g.classList.remove("hidden");g.style.background=`linear-gradient(135deg,${s.bgColor},${shade(s.bgColor,-30)})`;gl.classList.remove("disabled");gl.style.display="block"}
 const tt=s.tint/100;if(!state.isCropping){t.style.background=`linear-gradient(180deg,rgba(0,0,0,${tt*.45}),rgba(0,0,0,${tt*.75}) 55%,rgba(0,0,0,${tt}))`}
 c.style.setProperty("--widget-text",s.textColor);c.style.setProperty("--widget-font",s.fontSize+"px");c.style.setProperty("--radius",s.radius+"px");
+if(s.borderGlow){c.style.outline="1px solid rgba(255,255,255,.16)";c.style.outlineOffset="-1px"}else{c.style.outline="";c.style.outlineOffset=""}
 document.body.classList.toggle("wallpaper-on",!!s.wallpaper);document.body.classList.toggle("theme-light",!!s.lightMode);
 requestAnimationFrame(updatePhotoDisplay)}
 function shade(hex,p){try{const n=parseInt(hex.replace("#",""),16);let r=(n>>16)+Math.round(2.55*p),g=((n>>8)&255)+Math.round(2.55*p),b=(n&255)+Math.round(2.55*p);r=Math.max(0,Math.min(255,r));g=Math.max(0,Math.min(255,g));b=Math.max(0,Math.min(255,b));return"#"+((r<<16)|(g<<8)|b).toString(16).padStart(6,"0")}catch{return hex}}
 function enterCroppingMode(){if(!state.settings.bgImage)return;state.isCropping=true;$("#widgetCard").classList.add("cropping")}
 function exitCroppingMode(){state.isCropping=false;$("#widgetCard").classList.remove("cropping");applyWidgetStyle();saveSettings()}
 function applyTheme(name){const th=THEMES[name];if(!th)return;state.settings={...state.settings,...th,theme:name};saveSettings();applyWidgetStyle();syncSettingsUI();showToast(`Тему «${themeName(name)}» застосовано`)}
-function themeName(n){return{glass:"Скло iOS",dark:"Глибокий темний",light:"Світлий мінімалізм",cyber:"Кіберпанк"}[n]||n}
+function themeName(n){return{glass:"Скло iOS",dark:"Глибокий темний",light:"Світлий мінімалізм",cyber:"Кіберпанк",titan:"Опівнічний титан",aurora:"Північне сяйво",sunset:"Захід сонця",cream:"Теплий крем"}[n]||n}
 function updateThemeSelection(){$$(".theme-preset").forEach(b=>b.classList.toggle("active",b.dataset.theme===state.settings.theme))}
 function renderLessonColorPicker(){const w=$("#lessonColorPicker");w.innerHTML="";LESSON_COLORS.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="lesson-color-dot";b.style.background=c;if(c===state.editingColor)b.classList.add("active");b.addEventListener("click",()=>{state.editingColor=c;renderLessonColorPicker()});w.appendChild(b)})}
 function openLessonModal(id=null){state.editingId=id;const m=$("#lessonModal"),t=$("#lessonModalTitle"),f=$("#lessonForm");if(id){const l=state.lessons.find(x=>x.id===id);if(!l)return;t.textContent="Редагувати урок";$("#lessonName").value=l.name;$("#lessonRoom").value=l.room||"";$("#lessonNote").value=l.note||"";$("#lessonStart").value=l.start;$("#lessonEnd").value=l.end;$("#lessonDay").value=l.day;state.editingColor=l.color||LESSON_COLORS[0]}else{t.textContent="Новий урок";f.reset();$("#lessonDay").value=state.selectedDay;const h=new Date().getHours();$("#lessonStart").value=`${pad(h)}:00`;$("#lessonEnd").value=`${pad((h+1)%24)}:00`;state.editingColor=LESSON_COLORS[0]}renderLessonColorPicker();m.classList.add("open")}
@@ -462,11 +488,11 @@ function renderPalette(){const w=$("#colorPalette");w.innerHTML="";PALETTE.forEa
 function renderAccentPalette(){const w=$("#accentPalette");w.innerHTML="";ACCENT_COLORS.forEach(c=>{const s=document.createElement("button");s.type="button";s.className="accent-swatch";s.style.background=c;if(c===state.settings.accent)s.classList.add("active");s.addEventListener("click",()=>{state.settings.accent=c;saveSettings();renderAccentPalette();applyWidgetStyle()});w.appendChild(s)})}
 function renderTimerStyleSelection(){$$(".timer-style-btn").forEach(b=>b.classList.toggle("active",b.dataset.style===state.settings.timerStyle))}
 function updateBgPreview(){const w=$("#bgPreview"),i=$("#bgPreviewImg");if(state.settings.bgImage){i.src=state.settings.bgImage;i.style.objectPosition=`${state.settings.posX}% ${state.settings.posY}%`;i.style.transform=`scale(${state.settings.zoom/100})`;w.classList.add("visible");$("#cropPanel").classList.add("visible")}else{w.classList.remove("visible");i.removeAttribute("src");$("#cropPanel").classList.remove("visible")}}
-function syncSettingsUI(){const s=state.settings;$("#tintRange").value=s.tint;$("#tintVal").textContent=s.tint+"%";$("#textColor").value=s.textColor;$("#fontSizeRange").value=s.fontSize;$("#fontSizeVal").textContent=s.fontSize+"px";$("#radiusRange").value=s.radius;$("#radiusVal").textContent=s.radius+"px";$("#notifyBefore").value=String(state.notif.before);$("#wallpaperToggle").checked=!!s.wallpaper;$("#demoToggle").checked=!!s.demoMode;syncCropSliders();renderPalette();renderAccentPalette();renderTimerStyleSelection();updateBgPreview();updateNotifHint();updateThemeSelection();requestAnimationFrame(updatePhotoDisplay)}
+function syncSettingsUI(){const s=state.settings;$("#tintRange").value=s.tint;$("#tintVal").textContent=s.tint+"%";$("#textColor").value=s.textColor;$("#fontSizeRange").value=s.fontSize;$("#fontSizeVal").textContent=s.fontSize+"px";$$("#radiusOptions .opt-btn").forEach(b=>b.classList.toggle("active",+b.dataset.radius===s.radius));$$("#weightOptions .opt-btn").forEach(b=>b.classList.toggle("active",+b.dataset.weight===(s.timerWeight||800)));$("#notifyBefore").value=String(state.notif.before);$("#wallpaperToggle").checked=!!s.wallpaper;$("#demoToggle").checked=!!s.demoMode;syncCropSliders();renderPalette();renderAccentPalette();renderTimerStyleSelection();updateBgPreview();updateNotifHint();updateThemeSelection();requestAnimationFrame(updatePhotoDisplay)}
 function openSettings(){syncSettingsUI();$("#settingsModal").classList.add("open");if(state.settings.bgImage)setTimeout(enterCroppingMode,350)}
 function closeSettings(){$("#settingsModal").classList.remove("open");exitCroppingMode()}
 function updateNotifHint(){const hint=$("#notifHint"),btn=$("#enableNotifBtn"),isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent),isSA=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;if(!("Notification"in window)){hint.textContent="Браузер не підтримує сповіщення.";btn.disabled=true;return}
-if(Notification.permission==="granted"&&state.notif.enabled){hint.innerHTML="<b>Сповіщення увімкнено.</b>";btn.textContent="Сповіщення активні";btn.disabled=true}else if(isIOS&&!isSA){hint.innerHTML="<b>iPhone:</b> «Поділитися» → «На початковий екран», потім відкрийте з іконки.";btn.disabled=false}else if(Notification.permission==="denied"){hint.innerHTML="<b>Заблоковано.</b> Дозвольте у налаштуваннях браузера.";btn.disabled=true}else{hint.textContent="Увімкніть нагадування перед уроками.";btn.disabled=false}}
+if(Notification.permission==="granted"&&state.notif.enabled){hint.innerHTML="<b>Сповіщення увімкнено.</b>";btn.textContent="Сповіщення активні";btn.disabled=true}else if(isIOS&&!isSA){hint.innerHTML="<b>iPhone:</b> «Поділитися» → «На початковий екран», потім відкрийте з іконки.";btn.disabled=false}else if(Notification.permission==="denied"){hint.innerHTML="<b>Заблоковано.</b> Дозвольте в налаштуваннях браузера.";btn.disabled=true}else{hint.textContent="Увімкніть нагадування перед уроками.";btn.disabled=false}}
 async function enableNotifications(){if(!("Notification"in window)){showToast("Не підтримується");return}try{const p=await Notification.requestPermission();if(p==="granted"){state.notif.enabled=true;saveNotif();ensureAudio();playSound();updateNotifHint();showToast("Сповіщення увімкнено")}else showToast("Дозвіл не надано")}catch(e){showToast("Помилка: "+e.message)}}
 function compressImage(url,max,q,cb){const img=new Image();img.onload=()=>{let{width,height}=img;if(width>height&&width>max){height=Math.round(height*max/width);width=max}else if(height>max){width=Math.round(width*max/height);height=max}const c=document.createElement("canvas");c.width=width;c.height=height;const x=c.getContext("2d");x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";x.drawImage(img,0,0,width,height);cb(c.toDataURL("image/jpeg",q))};img.onerror=()=>cb(url);img.src=url}
 function exportSchedule(){try{const data={lessons:state.lessons,settings:{accent:state.settings.accent,timerStyle:state.settings.timerStyle},v:1};const json=JSON.stringify(data);const b64=btoa(unescape(encodeURIComponent(json)));if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(b64).then(()=>showToast("Код скопійовано в буфер")).catch(()=>fallbackCopy(b64))}else fallbackCopy(b64)}catch(e){showToast("Помилка експорту")}}
@@ -491,7 +517,8 @@ $("#cropResetBtn").addEventListener("click",()=>{state.settings.zoom=100;state.s
 $("#tintRange").addEventListener("input",e=>{state.settings.tint=+e.target.value;$("#tintVal").textContent=state.settings.tint+"%";saveSettings();applyWidgetStyle()});
 $("#textColor").addEventListener("input",e=>{state.settings.textColor=e.target.value;state.settings.theme=null;saveSettings();updateThemeSelection();applyWidgetStyle()});
 $("#fontSizeRange").addEventListener("input",e=>{state.settings.fontSize=+e.target.value;$("#fontSizeVal").textContent=state.settings.fontSize+"px";saveSettings();applyWidgetStyle()});
-$("#radiusRange").addEventListener("input",e=>{state.settings.radius=+e.target.value;$("#radiusVal").textContent=state.settings.radius+"px";saveSettings();applyWidgetStyle()});
+$$("#radiusOptions .opt-btn").forEach(b=>b.addEventListener("click",()=>{state.settings.radius=+b.dataset.radius;saveSettings();applyWidgetStyle();syncSettingsUI()}));
+$$("#weightOptions .opt-btn").forEach(b=>b.addEventListener("click",()=>{state.settings.timerWeight=+b.dataset.weight;saveSettings();applyWidgetStyle();syncSettingsUI()}));
 $("#bgImageInput").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;if(file.size>12*1024*1024){showToast("Макс. 12 МБ");return}const r=new FileReader();r.onload=ev=>{compressImage(ev.target.result,2000,.92,url=>{state.settings.bgImage=url;state.settings.theme=null;state.settings.zoom=100;state.settings.posX=50;state.settings.posY=50;saveSettings();applyWidgetStyle();syncCropSliders();updateBgPreview();renderPalette();updateThemeSelection();setTimeout(enterCroppingMode,100);showToast("Фото додано")})};r.readAsDataURL(file)});
 $("#clearBgImageBtn").addEventListener("click",()=>{state.settings.bgImage=null;exitCroppingMode();saveSettings();applyWidgetStyle();updateBgPreview();renderPalette();showToast("Фото прибрано")});
 $("#wallpaperToggle").addEventListener("change",e=>{state.settings.wallpaper=e.target.checked;saveSettings();applyWidgetStyle()});
