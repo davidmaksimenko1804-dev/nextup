@@ -1,690 +1,1649 @@
 <!DOCTYPE html>
 <html lang="uk">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no"/>
-<meta name="theme-color" content="#0a0a0c"/>
-<meta name="apple-mobile-web-app-capable" content="yes"/>
-<meta name="mobile-web-app-capable" content="yes"/>
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-<meta name="apple-mobile-web-app-title" content="Розклад"/>
-<meta name="format-detection" content="telephone=no"/>
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230a84ff'/%3E%3Cstop offset='1' stop-color='%235e5ce6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='192' height='192' rx='42' fill='url(%23g)'/%3E%3Cpath d='M60 70h72M60 96h72M60 122h48' stroke='white' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E"/>
-<title>Розклад уроків</title>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TimeFlow</title>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
-:root{--bg:#0a0a0c;--bg-card:rgba(28,28,30,.72);--bg-elev:rgba(44,44,46,.72);--text:#fff;--text-dim:#8e8e93;--text-soft:#c7c7cc;--accent:#0a84ff;--danger:#ff453a;--success:#30d158;--border:rgba(255,255,255,.08);--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",sans-serif}
-html,body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;min-height:100dvh;overscroll-behavior-y:none;-webkit-user-select:none;user-select:none;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
-body::before{content:"";position:fixed;inset:0;z-index:-3;background:radial-gradient(circle at 12% 8%,rgba(10,132,255,.28) 0%,transparent 42%),radial-gradient(circle at 88% 18%,rgba(191,90,242,.22) 0%,transparent 45%),radial-gradient(circle at 78% 82%,rgba(255,159,10,.14) 0%,transparent 42%),linear-gradient(180deg,#0a0a0c,#0d0d10);opacity:0;transition:opacity .5s;pointer-events:none}
-body.wallpaper-on::before{opacity:1}
-button,input,select{font-family:inherit;color:inherit;-webkit-appearance:none;appearance:none;border:none;background:none}
-button{cursor:pointer}
-.app{max-width:500px;margin:0 auto;padding:calc(var(--safe-top) + 20px) 18px calc(var(--safe-bottom) + 110px);display:flex;flex-direction:column;gap:20px;position:relative;z-index:1}
-.topbar{display:flex;justify-content:space-between;align-items:flex-start;padding:2px 4px}
-.app-title{font-size:28px;font-weight:700;letter-spacing:-.8px;line-height:1;background:linear-gradient(180deg,#fff,#b8b8c0);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.app-sub{font-size:13px;color:var(--text-dim);margin-top:6px;text-transform:capitalize;font-weight:500}
-.icon-btn{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;transition:transform .18s cubic-bezier(.34,1.56,.64,1),background .2s;flex-shrink:0}
-.icon-btn:active{transform:scale(.88);background:rgba(255,255,255,.1)}
-.icon-btn svg{width:20px;height:20px;stroke:var(--text);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.widget-card{position:relative;overflow:hidden;min-height:250px;border-radius:var(--radius,28px);isolation:isolate;transition:border-radius .3s,box-shadow .3s,outline .25s;box-shadow:0 30px 60px -24px rgba(0,0,0,.6),0 8px 20px -8px rgba(0,0,0,.4),inset 0 1px 1px rgba(255,255,255,.25),0 0 40px -10px var(--accent);background:var(--accent)}
-.widget-card.cropping{outline:2px solid var(--accent);outline-offset:3px;cursor:grab}
-.widget-card.cropping:active{cursor:grabbing}
-.widget-photo-wrap{position:absolute;inset:0;z-index:0;overflow:hidden;display:none;touch-action:none}
-.widget-photo-wrap.active{display:block}
-.widget-photo{position:absolute;top:50%;left:50%;max-width:none;filter:none!important;-webkit-filter:none!important;transform-origin:center center;image-rendering:-webkit-optimize-contrast;will-change:transform;user-select:none;pointer-events:none;-webkit-user-drag:none;-webkit-touch-callout:none}
-.widget-gradient{position:absolute;inset:0;z-index:0;background:linear-gradient(135deg,var(--accent),#5e5ce6);transition:background .4s}
-.widget-gradient.hidden{display:none}
-.widget-tint{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.35) 55%,rgba(0,0,0,.55));transition:background .3s}
-.widget-glass{position:absolute;inset:0;z-index:1;pointer-events:none;backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5);background:linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,.02) 50%,rgba(255,255,255,.06));transition:opacity .25s}
-.widget-glass.disabled{backdrop-filter:none;-webkit-backdrop-filter:none;background:transparent}
-.widget-highlight{position:absolute;inset:0;border-radius:inherit;z-index:2;pointer-events:none;border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
-.crop-hint{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:5;background:rgba(0,0,0,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;padding:8px 14px;border-radius:20px;font-size:12px;font-weight:600;display:none;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.18);letter-spacing:-.1px}
-.crop-hint svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
-.widget-card.cropping .crop-hint{display:flex}
-.widget-card.cropping .widget-tint{background:linear-gradient(180deg,rgba(0,0,0,.1),rgba(0,0,0,.15) 55%,rgba(0,0,0,.35))!important}
-.widget-content{position:relative;padding:24px;display:flex;flex-direction:column;gap:16px;min-height:250px;color:var(--widget-text,#fff);font-size:var(--widget-font,16px);z-index:3;pointer-events:none}
-.widget-top{display:flex;justify-content:space-between;align-items:center;font-size:.78em}
-.widget-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:20px;background:rgba(255,255,255,.16);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-weight:600;font-size:.85em;letter-spacing:.2px;border:1px solid rgba(255,255,255,.14)}
-.widget-badge .dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.9}
-.widget-badge.live .dot{animation:pulseDot 1.8s ease-in-out infinite;background:#30d158;box-shadow:0 0 8px #30d158}
-.widget-clock{font-variant-numeric:tabular-nums;font-weight:600;font-size:1em;opacity:.85;letter-spacing:.3px}
-.widget-main{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0}
-.widget-title{font-size:1.85em;font-weight:700;letter-spacing:-.6px;line-height:1.15;word-break:break-word;text-shadow:0 1px 3px rgba(0,0,0,.25)}
-.widget-sub{margin-top:6px;font-size:.85em;opacity:.88;font-weight:500;text-shadow:0 1px 2px rgba(0,0,0,.25)}
-.widget-bottom{display:flex;flex-direction:column;gap:10px}
-.widget-bottom.hidden{display:none!important}
-.widget-countdown{display:flex;align-items:baseline;gap:10px;line-height:1}
-.widget-countdown .time{font-family:var(--timer-font,-apple-system);font-size:2.8em;font-weight:var(--timer-weight,800);font-variant-numeric:tabular-nums;font-feature-settings:"tnum";letter-spacing:-2px;text-shadow:0 2px 8px rgba(0,0,0,.3);transition:font-weight .25s}
-.widget-countdown .label{font-size:.72em;font-weight:600;letter-spacing:.3px;opacity:.78;text-transform:uppercase}
-.progress-track{height:4px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden;position:relative}
-.progress-track.hidden{display:none}
-.progress-fill{height:100%;width:0;background:var(--accent);border-radius:4px;transition:width .8s cubic-bezier(.4,0,.2,1);box-shadow:0 0 10px var(--accent)}
-.widget-next{display:flex;align-items:center;gap:11px;padding:10px 12px;background:rgba(255,255,255,.1);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:14px;border:1px solid rgba(255,255,255,.12);font-size:.82em}
-.widget-next-icon{width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.widget-next-icon svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
-.widget-next-info{flex:1;min-width:0}
-.widget-next-label{font-size:.72em;opacity:.65;text-transform:uppercase;letter-spacing:.6px;font-weight:700;margin-bottom:2px}
-.widget-next-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1em}
-.widget-next-time{font-weight:700;font-variant-numeric:tabular-nums;font-size:1.05em;opacity:.95}
-.days-nav{display:flex;gap:6px;overflow-x:auto;padding:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.days-nav::-webkit-scrollbar{display:none}
-.day-chip{flex:0 0 auto;padding:11px 14px 13px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--border);color:var(--text-dim);font-weight:600;font-size:13px;transition:all .25s cubic-bezier(.34,1.56,.64,1);display:flex;flex-direction:column;align-items:center;min-width:52px;gap:4px;position:relative;letter-spacing:.2px}
-.day-chip.active{background:linear-gradient(180deg,var(--accent),var(--accent));color:#fff;box-shadow:0 8px 20px -8px var(--accent),inset 0 1px 0 rgba(255,255,255,.2);border-color:transparent;transform:translateY(-1px);filter:brightness(.95)}
-.day-chip:active{transform:scale(.94)}
-.day-chip .today-dot{width:4px;height:4px;border-radius:50%;background:var(--success);opacity:0;transition:opacity .2s}
-.day-chip.today .today-dot{opacity:1}
-.day-chip.active .today-dot{background:#fff;opacity:.85}
-.day-chip .lesson-indicator{position:absolute;bottom:5px;width:12px;height:2px;border-radius:2px;background:currentColor;opacity:.35}
-.day-chip.active .lesson-indicator{opacity:.7}
-.lessons-swipe-area{position:relative;overflow:hidden;touch-action:pan-y}
-.lessons-list{display:flex;flex-direction:column;gap:8px;transition:transform .32s cubic-bezier(.2,.9,.3,1),opacity .28s ease;will-change:transform,opacity}
-.lessons-list.slide-out-left{transform:translateX(-60px);opacity:0}
-.lessons-list.slide-out-right{transform:translateX(60px);opacity:0}
-.lessons-list.slide-in-right{animation:slideInFromRight .34s cubic-bezier(.2,.9,.3,1)}
-.lessons-list.slide-in-left{animation:slideInFromLeft .34s cubic-bezier(.2,.9,.3,1)}
-@keyframes slideInFromRight{from{transform:translateX(60px);opacity:0}to{transform:translateX(0);opacity:1}}
-@keyframes slideInFromLeft{from{transform:translateX(-60px);opacity:0}to{transform:translateX(0);opacity:1}}
-.lesson-item{display:flex;align-items:stretch;padding:0;background:rgba(28,28,30,.65);border:1px solid var(--border);border-radius:16px;overflow:hidden;transition:transform .15s,background .2s,border-color .2s;animation:slideIn .28s cubic-bezier(.2,.9,.3,1);cursor:pointer;position:relative}
-.lesson-item:active{transform:scale(.985);background:rgba(35,35,37,.85)}
-.lesson-accent{width:4px;flex-shrink:0;background:var(--accent-color,#0a84ff);border-radius:4px 0 0 4px;transition:width .2s}
-.lesson-item.current .lesson-accent{width:5px;box-shadow:0 0 12px var(--accent-color)}
-.lesson-item.next-up .lesson-accent{width:5px;box-shadow:0 0 12px var(--accent-color)}
-.lesson-body{flex:1;display:flex;align-items:center;gap:14px;padding:14px 16px;min-width:0}
-.lesson-time{display:flex;flex-direction:column;gap:2px;min-width:48px;font-variant-numeric:tabular-nums}
-.lesson-time .start{font-weight:700;font-size:15px;letter-spacing:-.2px;color:var(--text)}
-.lesson-time .end{font-size:11px;color:var(--text-dim);font-weight:500}
-.lesson-divider{width:1px;height:26px;background:var(--border);flex-shrink:0}
+:root{
+  --txt:#f1f5ff;
+  --muted:rgba(241,245,255,.62);
+  --accent:#38bdf8;
+  --accent-2:#c084fc;
+  --accent-3:#3b82f6;
+  --danger:#ff5c7a;
+  --bg-c1:rgba(37,99,235,.55);
+  --bg-c2:rgba(147,51,234,.45);
+  --bg-c3:rgba(14,165,233,.2);
+  --ring-1:#38bdf8;
+  --ring-2:#3b82f6;
+  --ring-3:#c084fc;
+  --bg-darken:0;
+  --user-photo:none;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  color:var(--txt);min-height:100vh;
+  padding:16px 16px 110px;overflow-x:hidden;
+  background-color:#050816;
+  background-image:
+    radial-gradient(circle at 15% 10%, var(--bg-c1) 0%, transparent 45%),
+    radial-gradient(circle at 85% 85%, var(--bg-c2) 0%, transparent 50%),
+    radial-gradient(circle at 50% 50%, var(--bg-c3) 0%, transparent 60%);
+  background-attachment:fixed;
+}
+#photoLayer{
+  position:fixed;inset:0;z-index:-3;
+  background-image:var(--user-photo);
+  background-size:cover;background-position:center;
+  pointer-events:none;
+}
+#darkenLayer{
+  position:fixed;inset:0;z-index:-2;
+  background:rgba(0,0,0,var(--bg-darken));
+  pointer-events:none;
+}
+.glass,.card{
+  background:linear-gradient(145deg, rgba(30, 41, 82, 0.65), rgba(15, 23, 42, 0.75));
+  backdrop-filter:blur(25px);
+  -webkit-backdrop-filter:blur(25px);
+  border:1px solid rgba(96, 165, 250, 0.35);
+  border-radius:24px;
+  box-shadow:0 20px 45px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+}
+header{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:14px 18px;margin-bottom:18px;gap:10px;
+}
+.logo{font-size:20px;font-weight:800;letter-spacing:.4px;flex:0 0 auto}
+.logo span{background:linear-gradient(90deg,#38bdf8,#3b82f6,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 6px rgba(56,189,248,.5))}
+.header-right{display:flex;align-items:center;gap:10px;flex:1;justify-content:flex-end}
+.clock{text-align:right;line-height:1.25}
+.clock .date{font-size:11px;color:var(--muted);letter-spacing:.4px}
+.clock .time{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;color:#38bdf8;text-shadow:0 0 10px rgba(56,189,248,.55)}
+.lang-btn{
+  padding:6px 10px;border-radius:10px;
+  background:linear-gradient(135deg,#2563eb,#7c3aed);
+  border:none;color:#fff;font-size:11px;font-weight:800;
+  cursor:pointer;letter-spacing:.5px;
+  box-shadow:0 4px 14px rgba(99,102,241,.5), inset 0 1px 0 rgba(255,255,255,.35);
+  transition:.2s;flex:0 0 auto;
+}
+.lang-btn:hover{filter:brightness(1.15)}
+main{max-width:520px;margin:0 auto}
+.view{display:none;animation:fade .3s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.timer-card{
+  padding:26px 20px 22px;text-align:center;position:relative;overflow:hidden;
+  box-shadow:0 20px 45px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 0 60px rgba(59,130,246,.25);
+}
+.timer-wrap{position:relative;width:236px;height:236px;margin:0 auto 14px}
+.timer-wrap svg{transform:rotate(-90deg);width:100%;height:100%}
+.timer-ring-bg{fill:none;stroke:rgba(96,165,250,.16);stroke-width:11}
+.timer-ring{
+  fill:none;stroke:url(#ringGrad);stroke-width:11;stroke-linecap:round;
+  transition:stroke-dashoffset .5s linear;
+  filter:drop-shadow(0 0 16px rgba(56, 189, 248, 0.75));
+}
+.timer-ring.break{stroke:url(#ringGradBreak);filter:drop-shadow(0 0 16px rgba(251,191,36,.85))}
+.timer-center{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:8px;padding:0 18px;
+}
+.timer-badge{
+  font-size:10px;text-transform:uppercase;letter-spacing:1.8px;font-weight:800;
+  padding:5px 13px;border-radius:20px;
+  background:linear-gradient(135deg,rgba(56,189,248,.28),rgba(192,132,252,.28));
+  border:1px solid rgba(96,165,250,.55);
+  color:#e0f2fe;
+  box-shadow:0 0 14px rgba(56,189,248,.4), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.timer-badge.break{
+  background:linear-gradient(135deg,rgba(251,191,36,.28),rgba(249,115,22,.28));
+  border-color:rgba(251,191,36,.6);
+  color:#fef3c7;
+  box-shadow:0 0 14px rgba(251,191,36,.45), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.timer-badge.idle{
+  background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.18);color:var(--muted);
+  box-shadow:none;
+}
+.timer-count{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:1px;line-height:1;color:#fff;text-shadow:0 0 20px rgba(56,189,248,.55)}
+.timer-subject{font-size:13px;font-weight:600;color:#dbeafe;opacity:.9;text-align:center;line-height:1.3;text-shadow:0 0 8px rgba(59,130,246,.4)}
+.day-progress{margin:8px 4px 14px;padding:0 4px}
+.day-progress-text{font-size:12px;color:var(--muted);margin-bottom:8px;letter-spacing:.3px}
+.day-progress-text b{color:#38bdf8;font-weight:800;text-shadow:0 0 8px rgba(56,189,248,.5)}
+.day-progress-bar{height:5px;border-radius:5px;background:rgba(96,165,250,.15);overflow:hidden;position:relative}
+.day-progress-fill{
+  height:100%;border-radius:5px;
+  background:linear-gradient(90deg,#38bdf8,#3b82f6,#c084fc);
+  box-shadow:0 0 14px rgba(56,189,248,.85), 0 0 6px rgba(192,132,252,.7);
+  transition:width .5s ease;width:0%;
+}
+.switch-row{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  margin-top:6px;font-size:13px;color:var(--muted);
+}
+.switch{
+  position:relative;width:46px;height:26px;border-radius:20px;
+  background:rgba(96,165,250,.15);border:1px solid rgba(96,165,250,.35);
+  cursor:pointer;transition:.25s;
+}
+.switch.on{background:linear-gradient(135deg,#2563eb,#7c3aed);border-color:transparent;box-shadow:0 0 14px rgba(124,58,237,.6)}
+.switch::after{
+  content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;
+  border-radius:50%;background:#fff;transition:.25s;
+  box-shadow:0 2px 6px rgba(0,0,0,.4);
+}
+.switch.on::after{left:22px}
+.next-card{margin-top:16px;padding:16px 18px}
+.next-label{font-size:11px;text-transform:uppercase;letter-spacing:1.4px;color:var(--muted);margin-bottom:10px}
+.next-item{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.next-item .name{font-size:15px;font-weight:700}
+.next-item .meta{font-size:12px;color:var(--muted);margin-top:3px}
+.next-item .time{font-size:15px;font-weight:800;color:#38bdf8;font-variant-numeric:tabular-nums;text-shadow:0 0 10px rgba(56,189,248,.55)}
+.empty{font-size:13px;color:var(--muted);text-align:center;padding:6px 0}
+.days{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;padding-bottom:4px}
+.day-btn{
+  flex:0 0 auto;min-width:54px;padding:9px 5px;border-radius:15px;
+  background:linear-gradient(145deg,rgba(30,41,82,.55),rgba(15,23,42,.7));
+  border:1px solid rgba(96,165,250,.25);color:var(--muted);
+  cursor:pointer;transition:.2s;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:3px;
+  backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);
+}
+.day-btn .d-name{font-size:13px;font-weight:800;color:inherit}
+.day-btn .d-cnt{font-size:9px;font-weight:700;opacity:.78;letter-spacing:.3px}
+.day-btn.active{
+  background:linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  color:#ffffff;border-color:transparent;
+  box-shadow:0 8px 25px rgba(99, 102, 241, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.auto-block{padding:16px 18px;margin-bottom:14px}
+.auto-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.auto-row:last-child{margin-bottom:0}
+.auto-label{font-size:12px;color:var(--muted);letter-spacing:.3px;font-weight:600}
+.auto-input{
+  padding:10px 12px;border-radius:12px;
+  background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.35);
+  color:var(--txt);font-size:14px;font-weight:700;
+  font-family:inherit;outline:none;transition:.2s;width:110px;text-align:center;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25);
+}
+.auto-input:focus{border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.25), inset 0 1px 0 rgba(255,255,255,.25)}
+.auto-input[type="time"]::-webkit-calendar-picker-indicator{filter:invert(1) brightness(1.4);opacity:.8}
+.counter{display:flex;align-items:center;gap:14px}
+.cnt-btn{
+  width:40px;height:40px;border-radius:50%;border:none;
+  background:linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  color:#fff;font-size:22px;font-weight:700;
+  cursor:pointer;transition:.2s;display:flex;align-items:center;justify-content:center;
+  line-height:1;padding-bottom:2px;
+  box-shadow:0 8px 25px rgba(99, 102, 241, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.cnt-btn:active{transform:scale(.9)}
+.cnt-btn:hover{filter:brightness(1.1)}
+.cnt-val{font-size:22px;font-weight:800;min-width:30px;text-align:center;font-variant-numeric:tabular-nums;color:#38bdf8;text-shadow:0 0 12px rgba(56,189,248,.65)}
+.auto-end{font-size:12px;color:var(--muted);text-align:center;margin-top:12px;padding-top:12px;border-top:1px solid rgba(96,165,250,.2)}
+.auto-end b{color:#38bdf8;font-weight:800;text-shadow:0 0 10px rgba(56,189,248,.55)}
+.actions{display:flex;gap:10px;margin-bottom:14px}
+.btn{
+  flex:1;padding:13px;border-radius:16px;border:none;
+  background:rgba(96,165,250,.15);color:#e0f2fe;
+  font-size:13px;font-weight:700;cursor:pointer;transition:.2s;
+  border:1px solid rgba(96,165,250,.3);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2);
+}
+.btn:hover{background:rgba(96,165,250,.25)}
+.btn.primary{
+  background:linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  border-color:transparent;color:#ffffff;
+  box-shadow:0 8px 25px rgba(99, 102, 241, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn.danger{
+  background:rgba(255,92,122,.15);color:#ff8fa3;border-color:rgba(255,92,122,.4);
+}
+.btn.danger:hover{background:rgba(255,92,122,.28)}
+.lesson-card{padding:14px 16px;margin-bottom:10px;animation:fade .3s ease}
+.lesson-head{display:flex;align-items:center;gap:12px}
+.lesson-num{
+  width:34px;height:34px;border-radius:50%;flex:0 0 auto;
+  background:linear-gradient(135deg,#38bdf8,#3b82f6,#c084fc);
+  color:#fff;font-size:14px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 14px rgba(56,189,248,.55), inset 0 1px 0 rgba(255,255,255,.4);
+}
 .lesson-info{flex:1;min-width:0}
-.lesson-name{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.2px;color:var(--text)}
-.lesson-room{font-size:12px;color:var(--text-dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
-.lesson-note{font-size:11px;color:var(--text-dim);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-style:italic;opacity:.85}
-.lesson-status{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;background:rgba(48,209,88,.15);color:var(--success);font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-top:4px}
-.lesson-status .dot{width:5px;height:5px;border-radius:50%;background:currentColor;animation:pulseDot 1.8s ease-in-out infinite}
-.lesson-item.next-up .lesson-status{background:rgba(10,132,255,.15);color:var(--accent)}
-.lesson-chevron{flex-shrink:0;width:16px;height:16px;stroke:var(--text-dim);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.5;margin-right:14px}
-.action-sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:110;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
-.action-sheet.open{opacity:1;pointer-events:auto}
-.action-sheet-inner{width:100%;max-width:500px;padding:8px 16px calc(var(--safe-bottom) + 16px);transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.9,.3,1)}
-.action-sheet.open .action-sheet-inner{transform:translateY(0)}
-.action-sheet-group{background:rgba(28,28,30,.95);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:18px;overflow:hidden;margin-bottom:8px;border:1px solid var(--border)}
-.action-sheet-title{padding:14px 18px;font-size:13px;color:var(--text-dim);text-align:center;border-bottom:1px solid var(--border);font-weight:500}
-.action-sheet-btn{display:flex;align-items:center;gap:12px;width:100%;padding:16px 18px;font-size:16px;font-weight:500;color:var(--text);border-bottom:1px solid var(--border);transition:background .15s;text-align:left}
-.action-sheet-btn:last-child{border-bottom:none}
-.action-sheet-btn:active{background:rgba(255,255,255,.06)}
-.action-sheet-btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.action-sheet-btn.danger{color:var(--danger)}
-.action-sheet-btn.cancel{background:rgba(28,28,30,.95);border-radius:18px;justify-content:center;font-weight:600;border:1px solid var(--border)}
-.empty-state{text-align:center;padding:50px 20px;color:var(--text-dim);font-size:14px;line-height:1.6}
-.empty-state-icon{width:64px;height:64px;margin:0 auto 16px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid var(--border);display:flex;align-items:center;justify-content:center}
-.empty-state-icon svg{width:28px;height:28px;stroke:var(--text-dim);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.empty-state-title{font-size:15px;font-weight:600;color:var(--text-soft);margin-bottom:6px}
-.empty-state-text{font-size:13px;max-width:240px;margin:0 auto}
-.fab{position:fixed;right:20px;bottom:calc(var(--safe-bottom) + 24px);width:58px;height:58px;border-radius:50%;background:linear-gradient(180deg,var(--accent),var(--accent));color:#fff;box-shadow:0 12px 28px -8px var(--accent),inset 0 1px 0 rgba(255,255,255,.2);z-index:50;transition:transform .18s cubic-bezier(.34,1.56,.64,1);display:flex;align-items:center;justify-content:center;filter:brightness(.95)}
-.fab:active{transform:scale(.88)}
-.fab svg{width:26px;height:26px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round}
-.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:100;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
-.modal-overlay.open{opacity:1;pointer-events:auto}
-.modal-sheet{width:100%;max-width:500px;background:rgba(22,22,24,.98);backdrop-filter:blur(28px) saturate(1.5);-webkit-backdrop-filter:blur(28px) saturate(1.5);border-radius:24px 24px 0 0;padding:8px 20px calc(var(--safe-bottom) + 20px);max-height:90vh;overflow-y:auto;transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.9,.3,1);-webkit-overflow-scrolling:touch;border:1px solid var(--border);border-bottom:none}
-.modal-overlay.open .modal-sheet{transform:translateY(0)}
-.modal-sheet::-webkit-scrollbar{display:none}
-.sheet-handle{width:36px;height:5px;border-radius:5px;background:rgba(255,255,255,.15);margin:8px auto 16px}
-.sheet-title{font-size:20px;font-weight:700;margin-bottom:18px;letter-spacing:-.4px}
-.form{display:flex;flex-direction:column;gap:14px}
-.field{display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--text-dim)}
-.field>span{font-weight:500;padding-left:4px;letter-spacing:.2px;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
-.field>span b{color:var(--text);font-size:13px;font-weight:600;text-transform:none;letter-spacing:0}
-.field input:not([type="range"]):not([type="color"]),.field select,.field textarea{width:100%;padding:13px 14px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:16px;outline:none;transition:border-color .2s,background .2s;font-weight:500;font-family:inherit}
-.field textarea{resize:none;min-height:60px;line-height:1.4}
-.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);background:rgba(10,132,255,.08)}
-.field input[type="color"]{width:100%;height:48px;padding:4px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:12px;cursor:pointer}
-.field input[type="range"]{width:100%;background:transparent;height:32px;padding:0}
-.field input[type="range"]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:rgba(255,255,255,.12)}
-.field input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;margin-top:-9px;box-shadow:0 2px 8px rgba(0,0,0,.5)}
-.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.color-picker-row{display:flex;gap:8px;flex-wrap:wrap}
-.lesson-color-dot{width:32px;height:32px;border-radius:50%;border:2px solid transparent;transition:transform .15s,border-color .2s;cursor:pointer}
-.lesson-color-dot:active{transform:scale(.85)}
-.lesson-color-dot.active{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
-.crop-panel{display:none;flex-direction:column;gap:12px;padding:14px;background:rgba(10,132,255,.06);border:1px solid rgba(10,132,255,.2);border-radius:14px}
-.crop-panel.visible{display:flex}
-.crop-panel-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
-.crop-panel-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--accent);display:flex;align-items:center;gap:6px}
-.crop-panel-title svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}
-.crop-panel-reset{font-size:12px;color:var(--accent);font-weight:600;padding:4px 8px;border-radius:8px;background:rgba(10,132,255,.1)}
-.crop-panel-reset:active{background:rgba(10,132,255,.2)}
-.crop-mini-preview{width:100%;height:90px;border-radius:10px;background:#000;overflow:hidden;position:relative;border:1px solid var(--border);display:none}
-.crop-mini-preview.visible{display:block}
-.crop-mini-photo{position:absolute;top:50%;left:50%;max-width:none;transform-origin:center center;user-select:none;pointer-events:none}
-.btn{padding:13px 18px;border-radius:12px;font-weight:600;font-size:15px;transition:transform .15s,opacity .2s,background .2s;display:inline-flex;align-items:center;justify-content:center;gap:8px;letter-spacing:-.2px}
-.btn:active{transform:scale(.96)}
-.btn-primary{background:linear-gradient(180deg,var(--accent),var(--accent));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2);filter:brightness(.95)}
-.btn-ghost{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--border)}
-.btn-danger{background:rgba(255,69,58,.12);color:var(--danger);border:1px solid rgba(255,69,58,.2)}
-.btn.full{width:100%}
-.btn:disabled{opacity:.4;pointer-events:none}
-.form-actions{display:flex;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
-.form-actions .btn{flex:1}
-.file-btn{position:relative;overflow:hidden;cursor:pointer}
-.themes-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.theme-preset{padding:12px;border-radius:14px;text-align:left;display:flex;flex-direction:column;gap:10px;transition:transform .15s,border-color .2s;border:1.5px solid var(--border);background:rgba(255,255,255,.03)}
-.theme-preset:active{transform:scale(.96)}
-.theme-preset.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-.theme-preset-preview{height:40px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.1);position:relative}
-.theme-preset-preview.glass{background:linear-gradient(135deg,rgba(10,132,255,.7),rgba(94,92,230,.7))}
-.theme-preset-preview.glass::after{content:"";position:absolute;inset:6px;border-radius:6px;border:1px solid rgba(255,255,255,.35);background:linear-gradient(135deg,rgba(255,255,255,.2),transparent)}
-.theme-preset-preview.dark{background:linear-gradient(135deg,#1c1c1e,#0a0a0a)}
-.theme-preset-preview.light{background:linear-gradient(135deg,#f2f2f7,#e5e5ea)}
-.theme-preset-preview.cyber{background:linear-gradient(135deg,#ff006e,#8338ec,#3a86ff)}
-.theme-preset-preview.titan{background:linear-gradient(135deg,#18181b,#09090b);border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 1px rgba(255,255,255,.22)}
-.theme-preset-preview.aurora{background:linear-gradient(135deg,#064e3b,#1e3a8a);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 1px rgba(255,255,255,.25)}
-.theme-preset-preview.sunset{background:linear-gradient(135deg,#4c1d95,#9a3412)}
-.theme-preset-preview.cream{background:linear-gradient(135deg,#f5f5f4,#e7e5e4);border:1px solid rgba(0,0,0,.08)}
-.theme-preset-name{font-size:13px;font-weight:600;color:var(--text);letter-spacing:-.2px}
-.theme-preset-desc{font-size:11px;color:var(--text-dim);margin-top:2px}
-.settings-group{display:flex;flex-direction:column;gap:14px;padding:18px 0;border-bottom:1px solid var(--border)}
-.settings-group:last-of-type{border-bottom:none}
-.group-title{font-size:13px;font-weight:700;color:var(--text);letter-spacing:.3px;text-transform:uppercase;opacity:.7}
-.color-palette{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
-.color-swatch{aspect-ratio:1;border-radius:12px;border:2px solid transparent;transition:transform .15s,border-color .2s,box-shadow .2s}
-.color-swatch:active{transform:scale(.85)}
-.color-swatch.active{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
-.accent-palette{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
-.accent-swatch{aspect-ratio:1;border-radius:50%;border:2px solid transparent;transition:transform .15s,border-color .2s;cursor:pointer}
-.accent-swatch:active{transform:scale(.85)}
-.accent-swatch.active{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.3)}
-.timer-style-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-.timer-style-btn{padding:11px 8px;border-radius:10px;background:rgba(255,255,255,.05);border:1.5px solid var(--border);color:var(--text-dim);font-size:13px;font-weight:600;transition:transform .15s,border-color .2s,color .2s;display:flex;flex-direction:column;align-items:center;gap:4px}
-.timer-style-btn:active{transform:scale(.95)}
-.timer-style-btn.active{border-color:var(--accent);color:var(--text);background:rgba(10,132,255,.1)}
-.timer-style-btn .preview{font-size:15px;font-weight:800;letter-spacing:-.5px;color:var(--text)}
-.timer-style-btn .label{font-size:10px;text-transform:uppercase;letter-spacing:.3px;opacity:.7}
-.radius-options,.weight-options{display:grid;gap:8px}
-.radius-options{grid-template-columns:1fr 1fr 1fr}
-.weight-options{grid-template-columns:1fr 1fr}
-.opt-btn{padding:11px 8px;border-radius:10px;background:rgba(255,255,255,.05);border:1.5px solid var(--border);color:var(--text-dim);font-size:12px;font-weight:600;transition:transform .15s,border-color .2s,color .2s;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.2}
-.opt-btn:active{transform:scale(.95)}
-.opt-btn.active{border-color:var(--accent);color:var(--text);background:rgba(10,132,255,.1)}
-.opt-btn small{font-size:10px;opacity:.6;font-weight:500}
-body.theme-light .opt-btn{background:rgba(0,0,0,.04)}
-.row-actions{display:flex;gap:8px}
-.row-actions .btn{flex:1;font-size:13px;padding:11px 10px}
-.hint{font-size:12px;color:var(--text-dim);padding:12px;background:rgba(255,255,255,.04);border-radius:10px;line-height:1.55;border:1px solid var(--border)}
-.hint b{color:var(--text)}
-.preview-image{width:100%;height:110px;border-radius:12px;background-size:cover;background-position:center;border:1px solid var(--border);display:none;position:relative;overflow:hidden}
-.preview-image.visible{display:block}
-.preview-image img{width:100%;height:100%;object-fit:cover;filter:none}
-.toggle-row{display:flex;justify-content:space-between;align-items:center;padding:2px;gap:12px}
-.toggle-row-label{font-size:14px;font-weight:500;color:var(--text);letter-spacing:-.1px}
-.toggle-row-desc{font-size:11px;color:var(--text-dim);margin-top:3px;line-height:1.4}
-.switch{position:relative;width:48px;height:28px;flex-shrink:0}
-.switch input{opacity:0;width:0;height:0}
-.switch-track{position:absolute;inset:0;background:rgba(255,255,255,.12);border-radius:28px;transition:background .25s;cursor:pointer}
-.switch-track::before{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.34,1.56,.64,1);box-shadow:0 2px 4px rgba(0,0,0,.3)}
-.switch input:checked+.switch-track{background:var(--success)}
-.switch input:checked+.switch-track::before{transform:translateX(20px)}
-.import-area{display:none;flex-direction:column;gap:8px;margin-top:8px}
-.import-area.visible{display:flex}
-.import-area textarea{width:100%;min-height:80px;padding:12px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:13px;font-family:ui-monospace,monospace;outline:none;resize:none;line-height:1.4}
-.import-area textarea:focus{border-color:var(--accent)}
-.toast{position:fixed;left:50%;bottom:calc(var(--safe-bottom) + 96px);transform:translateX(-50%) translateY(20px);background:rgba(40,40,44,.95);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);color:var(--text);padding:12px 20px;border-radius:14px;font-size:14px;font-weight:600;z-index:200;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;border:1px solid var(--border);max-width:88vw;text-align:center;box-shadow:0 10px 30px -8px rgba(0,0,0,.6);letter-spacing:-.1px}
-.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-@keyframes slideIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-@keyframes pulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}
-body.theme-light{--bg:#f2f2f7;--text:#1c1c1e;--text-dim:#6c6c70;--text-soft:#48484a;--border:rgba(0,0,0,.08);--bg-card:rgba(255,255,255,.72);--bg-elev:rgba(229,229,234,.72)}
-body.theme-light::before{background:radial-gradient(circle at 12% 8%,rgba(10,132,255,.18) 0%,transparent 42%),radial-gradient(circle at 88% 18%,rgba(191,90,242,.14) 0%,transparent 45%),linear-gradient(180deg,#f2f2f7,#e8e8ed)}
-body.theme-light .lesson-item{background:rgba(255,255,255,.9)}
-body.theme-light .day-chip{background:rgba(255,255,255,.85)}
-body.theme-light .icon-btn{background:rgba(255,255,255,.85)}
-body.theme-light .modal-sheet{background:rgba(255,255,255,.98)}
-body.theme-light .field input,body.theme-light .field select,body.theme-light .field textarea{background:rgba(0,0,0,.04)}
-body.theme-light .switch-track{background:rgba(0,0,0,.15)}
-body.theme-light .action-sheet-group{background:rgba(255,255,255,.98)}
-body.theme-light .app-title{background:linear-gradient(180deg,#1c1c1e,#48484a);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-@media(display-mode:standalone){body{background:var(--bg)}}
+.lesson-info .title{font-size:15px;font-weight:700}
+.lesson-info .meta{font-size:12px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
+.lesson-actions{display:flex;gap:6px;flex:0 0 auto}
+.edit-btn{
+  padding:7px 13px;border-radius:10px;border:1px solid rgba(96,165,250,.35);
+  background:rgba(96,165,250,.15);color:#e0f2fe;font-size:11px;font-weight:700;
+  cursor:pointer;transition:.2s;
+}
+.edit-btn:hover{background:rgba(96,165,250,.3)}
+.del{
+  width:34px;height:34px;border-radius:10px;border:1px solid rgba(255,92,122,.4);
+  background:rgba(255,92,122,.15);color:var(--danger);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;flex:0 0 auto;transition:.2s;
+}
+.del:hover{background:rgba(255,92,122,.28)}
+.break-line{
+  font-size:11px;color:var(--muted);margin-top:8px;padding-top:8px;
+  border-top:1px dashed rgba(96,165,250,.25);
+}
+nav{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:14px;
+  width:calc(100% - 32px);max-width:520px;
+  display:flex;justify-content:space-around;align-items:center;
+  padding:8px;z-index:50;
+}
+.nav-btn{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:9px 4px;border-radius:16px;border:none;background:transparent;
+  color:var(--muted);font-size:10px;font-weight:700;cursor:pointer;transition:.2s;
+  letter-spacing:.3px;
+}
+.nav-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nav-btn.active{
+  color:#fff;
+  background:linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  box-shadow:0 8px 25px rgba(99, 102, 241, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(3,7,18,.72);backdrop-filter:blur(8px);
+  display:none;align-items:center;justify-content:center;z-index:100;padding:20px;
+}
+.modal-overlay.show{display:flex}
+.modal{
+  width:100%;max-width:380px;padding:22px;animation:fade .25s ease;
+  max-height:90vh;overflow-y:auto;
+}
+.modal h3{font-size:17px;margin-bottom:16px;font-weight:800;color:#fff}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:11px;color:var(--muted);margin-bottom:6px;letter-spacing:.5px;text-transform:uppercase;font-weight:700}
+.field input{
+  width:100%;padding:12px 14px;border-radius:12px;
+  background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.35);
+  color:var(--txt);font-size:14px;font-weight:600;outline:none;transition:.2s;
+  font-family:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.15);
+}
+.field input:focus{border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.25), inset 0 1px 0 rgba(255,255,255,.15)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{
+  padding:7px 11px;border-radius:10px;border:1px solid rgba(96,165,250,.3);
+  background:rgba(96,165,250,.1);color:#cbd5f5;font-size:11px;font-weight:700;
+  cursor:pointer;transition:.2s;
+}
+.chip:hover{background:rgba(96,165,250,.25);color:#fff}
+.chip.sel{
+  background:linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  color:#fff;border-color:transparent;
+  box-shadow:0 6px 18px rgba(99,102,241,.5), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.modal-actions{display:flex;gap:10px;margin-top:18px}
+.section-title{font-size:13px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:14px 4px 10px}
+.theme-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.theme-card{
+  padding:14px;border-radius:18px;cursor:pointer;transition:.25s;
+  position:relative;overflow:hidden;border:1px solid rgba(96,165,250,.35);
+}
+.theme-card.sel{border-color:#38bdf8;box-shadow:0 0 20px rgba(56,189,248,.55), inset 0 1px 0 rgba(255,255,255,.35)}
+.theme-card .t-name{font-size:13px;font-weight:800;margin-bottom:8px;color:#fff}
+.theme-card .t-preview{
+  height:38px;border-radius:10px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3);
+}
+.upload-row{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.file-btn{
+  flex:1;padding:11px;border-radius:12px;
+  background:rgba(96,165,250,.15);border:1px dashed rgba(96,165,250,.5);
+  color:#e0f2fe;font-size:12px;font-weight:700;cursor:pointer;
+  text-align:center;transition:.2s;
+}
+.file-btn:hover{background:rgba(96,165,250,.28)}
+.range-row{margin-top:8px}
+.range-row label{display:block;font-size:11px;color:var(--muted);margin-bottom:6px;font-weight:700;letter-spacing:.4px}
+.range-row input[type="range"]{width:100%;accent-color:#38bdf8}
+.game-card{padding:18px;margin-bottom:14px}
+.game-title{font-size:15px;font-weight:800;margin-bottom:10px;color:#fff}
+.reaction-area{
+  height:180px;border-radius:16px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  cursor:pointer;transition:background .1s ease;
+  background:linear-gradient(145deg,rgba(30,41,82,.7),rgba(15,23,42,.85));
+  border:1px solid rgba(96,165,250,.35);
+  user-select:none;text-align:center;padding:14px;
+  font-size:15px;font-weight:800;color:#e0f2fe;
+}
+.reaction-area.red{background:linear-gradient(145deg,rgba(239,68,68,.75),rgba(185,28,28,.85))}
+.reaction-area.green{background:linear-gradient(145deg,rgba(34,197,94,.75),rgba(22,163,74,.85))}
+.reaction-area.blue{background:linear-gradient(145deg,rgba(37,99,235,.75),rgba(29,78,216,.85))}
+.reaction-stats{display:flex;justify-content:space-between;margin-top:12px;font-size:12px;color:var(--muted);font-weight:700}
+.reaction-stats b{color:#38bdf8;font-size:15px}
+.ttt-board{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+  aspect-ratio:1;max-width:280px;margin:0 auto 12px;
+}
+.ttt-cell{
+  border-radius:14px;
+  background:rgba(96,165,250,.12);
+  border:1px solid rgba(96,165,250,.35);
+  display:flex;align-items:center;justify-content:center;
+  font-size:36px;font-weight:800;cursor:pointer;transition:.2s;
+  color:#fff;user-select:none;
+}
+.ttt-cell:hover{background:rgba(96,165,250,.25)}
+.ttt-cell.x{color:#38bdf8;text-shadow:0 0 12px rgba(56,189,248,.7)}
+.ttt-cell.o{color:#c084fc;text-shadow:0 0 12px rgba(192,132,252,.7)}
+.ttt-cell.win{background:linear-gradient(135deg,rgba(34,197,94,.4),rgba(22,163,74,.5));border-color:rgba(34,197,94,.7)}
+.ttt-status{text-align:center;font-size:13px;font-weight:700;margin-bottom:10px;color:#e0f2fe}
+.ttt-stats{display:flex;justify-content:space-around;font-size:12px;color:var(--muted);font-weight:700;margin-top:10px}
+.ttt-stats b{color:#38bdf8;font-size:15px}
+.widget-stage{
+  position:relative;border-radius:24px;overflow:hidden;padding:26px 16px;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(59,130,246,.85) 0%, transparent 55%),
+    radial-gradient(circle at 80% 80%, rgba(168,85,247,.75) 0%, transparent 55%),
+    linear-gradient(135deg,#0f172a,#1e1b4b 60%,#0c1a3a);
+  min-height:260px;display:flex;align-items:center;justify-content:center;
+  border:1px solid rgba(96,165,250,.35);
+  box-shadow:0 20px 45px rgba(0,0,0,.65), inset 0 1px 1px rgba(255,255,255,.35);
+  margin-bottom:14px;
+}
+.widget-stage::before{
+  content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(circle at 30% 40%, rgba(255,255,255,.08) 0%, transparent 40%),
+    radial-gradient(circle at 70% 60%, rgba(255,255,255,.05) 0%, transparent 40%);
+  pointer-events:none;
+}
+.live-badge{
+  position:absolute;top:12px;left:12px;z-index:2;
+  display:flex;align-items:center;gap:6px;
+  padding:5px 11px;border-radius:20px;
+  background:rgba(0,0,0,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.18);
+  font-size:10px;font-weight:800;color:#fff;letter-spacing:.8px;text-transform:uppercase;
+}
+.live-dot{
+  width:7px;height:7px;border-radius:50%;background:#22c55e;
+  box-shadow:0 0 10px #22c55e;
+  animation:pulse 1.5s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.85)}}
+.w-stage-wrap{position:relative;z-index:1;width:100%;display:flex;justify-content:center}
+.w-preview{
+  position:relative;border-radius:22px;overflow:hidden;
+  color:#f1f5ff;transition:.3s ease;
+  width:100%;max-width:340px;
+}
+.w-preview.size-medium{aspect-ratio:4/2;padding:16px 18px}
+.w-preview.size-compact{width:170px;max-width:170px;aspect-ratio:1;padding:14px 14px}
+.w-preview.style-classic{
+  background:linear-gradient(145deg,rgba(30,41,82,.9),rgba(15,23,42,.95));
+  border:1px solid rgba(96,165,250,.4);
+  box-shadow:0 15px 40px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.25);
+}
+.w-preview.style-glass{
+  background:rgba(255,255,255,.12);
+  backdrop-filter:blur(24px) saturate(180%);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);
+  border:1px solid rgba(255,255,255,.35);
+  box-shadow:0 15px 40px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(255,255,255,.15);
+  color:#fff;
+}
+.w-preview.style-neon{
+  background:#05070d;
+  border:2px solid var(--w-accent,#38bdf8);
+  box-shadow:0 0 30px var(--w-accent,#38bdf8), 0 0 60px color-mix(in srgb, var(--w-accent,#38bdf8) 60%, transparent), inset 0 0 20px color-mix(in srgb, var(--w-accent,#38bdf8) 25%, transparent);
+}
+.w-preview.style-light{
+  background:#ffffff;
+  color:#0f172a;
+  border:1px solid rgba(0,0,0,.08);
+  box-shadow:0 15px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.9);
+}
+.w-preview.style-light .w-status{color:#475569}
+.w-preview.style-light .w-subject{color:#0f172a}
+.w-preview.style-light .w-time{color:#0f172a}
+.w-preview.style-light .w-next-row{color:#334155}
+.w-preview.style-light .w-progress-bg{background:rgba(0,0,0,.08)}
+.w-preview.style-light .w-badge{color:#fff}
+.w-preview .w-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.w-badge{
+  font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:1.2px;
+  padding:3px 9px;border-radius:12px;color:#fff;
+  background:var(--w-accent,#38bdf8);
+  box-shadow:0 0 12px var(--w-accent,#38bdf8);
+}
+.w-status{font-size:10px;font-weight:700;letter-spacing:.4px;color:rgba(241,245,255,.75)}
+.w-preview.style-light .w-status{color:#64748b}
+.w-subject{font-size:15px;font-weight:800;line-height:1.2;color:#f1f5ff;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w-time{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.5px;color:#fff;line-height:1;text-shadow:0 0 20px var(--w-accent,#38bdf8)}
+.w-time small{font-size:12px;font-weight:700;opacity:.7;margin-left:3px}
+.w-progress-bg{height:5px;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:10px}
+.w-progress-fill{height:100%;border-radius:5px;background:var(--w-accent,#38bdf8);box-shadow:0 0 12px var(--w-accent,#38bdf8);transition:width .5s ease}
+.w-next-row{margin-top:10px;padding-top:10px;border-top:1px dashed rgba(255,255,255,.18);font-size:11px;color:rgba(241,245,255,.72);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.w-preview.style-light .w-next-row{border-top-color:rgba(0,0,0,.1)}
+.w-next-row b{color:var(--w-accent,#38bdf8);font-weight:800}
+.w-preview.size-compact .w-time{font-size:34px}
+.w-preview.size-compact .w-subject{font-size:13px}
+.w-preview.size-compact .w-next-row{display:none}
+.w-preview.size-compact .w-progress-bg{margin-top:8px}
+.widget-card{padding:16px 18px;margin-bottom:14px}
+.w-label{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:10px}
+.w-size-row{display:flex;gap:8px}
+.w-size-btn{
+  flex:1;padding:12px 8px;border-radius:14px;cursor:pointer;transition:.2s;
+  background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.3);
+  color:#cbd5f5;font-size:11px;font-weight:700;text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+}
+.w-size-btn:hover{background:rgba(96,165,250,.22)}
+.w-size-btn.sel{
+  background:linear-gradient(135deg,#2563eb,#7c3aed);
+  color:#fff;border-color:transparent;
+  box-shadow:0 8px 25px rgba(99,102,241,.55), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.w-size-btn .sz-icon{font-size:16px;font-weight:800;letter-spacing:1px;opacity:.85}
+.w-style-row{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.w-style-btn{
+  padding:10px;border-radius:14px;cursor:pointer;transition:.2s;
+  background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.3);
+  font-size:11px;font-weight:700;color:#cbd5f5;text-align:center;
+  display:flex;flex-direction:column;gap:6px;align-items:center;
+}
+.w-style-btn:hover{background:rgba(96,165,250,.22)}
+.w-style-btn.sel{
+  border-color:#38bdf8;
+  background:rgba(56,189,248,.18);
+  box-shadow:0 0 18px rgba(56,189,248,.4);
+  color:#fff;
+}
+.w-style-preview{width:100%;height:26px;border-radius:8px}
+.w-color-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:2px}
+.w-color-btn{
+  width:36px;height:36px;border-radius:50%;cursor:pointer;
+  border:2px solid transparent;transition:.2s;position:relative;
+}
+.w-color-btn.sel{
+  border-color:#fff;
+  box-shadow:0 0 0 3px rgba(255,255,255,.3), 0 0 18px currentColor;
+  transform:scale(1.1);
+}
+.w-slider-row{margin-top:6px}
+.w-slider-row label{display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:8px;letter-spacing:.4px}
+.w-slider-row label b{color:#38bdf8}
+.w-slider-row input[type="range"]{width:100%;accent-color:#38bdf8}
+.add-widget-btn{
+  width:100%;padding:16px;border-radius:18px;border:none;
+  background:linear-gradient(135deg,#2563eb 0%,#7c3aed 50%,#c026d3 100%);
+  color:#fff;font-size:14px;font-weight:800;letter-spacing:.4px;
+  cursor:pointer;transition:.2s;margin-top:4px;
+  box-shadow:0 12px 35px rgba(124,58,237,.55), inset 0 1px 0 rgba(255,255,255,.4);
+}
+.add-widget-btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.sheet-overlay{
+  position:fixed;inset:0;background:rgba(3,7,18,.75);backdrop-filter:blur(8px);
+  display:none;align-items:flex-end;justify-content:center;z-index:120;
+}
+.sheet-overlay.show{display:flex}
+.sheet{
+  width:100%;max-width:520px;border-radius:26px 26px 0 0;
+  padding:22px 20px 28px;animation:slideUp .3s ease;
+  max-height:88vh;overflow-y:auto;
+}
+@keyframes slideUp{from{transform:translateY(100%);opacity:.6}to{transform:translateY(0);opacity:1}}
+.sheet-handle{width:44px;height:5px;border-radius:5px;background:rgba(255,255,255,.25);margin:0 auto 16px}
+.sheet h3{font-size:17px;font-weight:800;text-align:center;margin-bottom:16px;color:#fff}
+.instr-block{margin-bottom:16px;padding:14px;border-radius:16px;background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.28)}
+.instr-title{font-size:13px;font-weight:800;color:#fff;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.instr-title span{font-size:16px}
+.instr-steps{font-size:12px;color:#cbd5f5;line-height:1.7;font-weight:600}
+.instr-steps b{color:#38bdf8;font-weight:800}
+@media(max-width:400px){.timer-wrap{width:206px;height:206px}.timer-count{font-size:36px}}
 </style>
 </head>
 <body>
-<div class="app">
-<header class="topbar">
-<div><h1 class="app-title">Розклад</h1><p class="app-sub" id="todayDate">—</p></div>
-<button class="icon-btn" id="settingsBtn" aria-label="Налаштування"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+<div id="photoLayer"></div>
+<div id="darkenLayer"></div>
+<header class="glass">
+  <div class="logo">Time<span>Flow</span></div>
+  <div class="header-right">
+    <div class="clock">
+      <div class="date" id="date">—</div>
+      <div class="time" id="time">00:00:00</div>
+    </div>
+    <button class="lang-btn" id="langBtn">UA</button>
+  </div>
 </header>
-<section class="widget-card" id="widgetCard">
-<div class="widget-photo-wrap" id="widgetPhotoWrap"><img class="widget-photo" id="widgetPhoto" alt="" draggable="false"/></div>
-<div class="widget-gradient" id="widgetGradient"></div>
-<div class="widget-tint" id="widgetTint"></div>
-<div class="widget-glass" id="widgetGlass"></div>
-<div class="widget-highlight"></div>
-<div class="crop-hint"><svg viewBox="0 0 24 24"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>Перетягніть фото</div>
-<div class="widget-content">
-<div class="widget-top"><span class="widget-badge" id="widgetBadge"><span class="dot"></span><span id="widgetBadgeText">Огляд</span></span><span class="widget-clock" id="widgetClock">--:--</span></div>
-<div class="widget-main"><h2 class="widget-title" id="widgetTitle">Немає уроків</h2><p class="widget-sub" id="widgetSub">Додайте перший урок</p></div>
-<div class="widget-bottom hidden" id="widgetBottom">
-<div class="widget-countdown"><span class="time" id="widgetTime">00:00</span><span class="label" id="widgetLabel"></span></div>
-<div class="progress-track hidden" id="progressTrack"><div class="progress-fill" id="progressFill"></div></div>
-<div class="widget-next" id="widgetNext" style="display:none"><div class="widget-next-icon"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg></div><div class="widget-next-info"><div class="widget-next-label">Наступний урок</div><div class="widget-next-name" id="widgetNextName">—</div></div><div class="widget-next-time" id="widgetNextTime">—</div></div>
+<main>
+  <section class="view active" id="view-home">
+    <div class="glass timer-card">
+      <div class="timer-wrap">
+        <svg viewBox="0 0 240 240">
+          <defs>
+            <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop id="rg1" offset="0%" stop-color="#38bdf8"/>
+              <stop id="rg2" offset="50%" stop-color="#3b82f6"/>
+              <stop id="rg3" offset="100%" stop-color="#c084fc"/>
+            </linearGradient>
+            <linearGradient id="ringGradBreak" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fbbf24"/>
+              <stop offset="50%" stop-color="#f97316"/>
+              <stop offset="100%" stop-color="#fb7185"/>
+            </linearGradient>
+          </defs>
+          <circle class="timer-ring-bg" cx="120" cy="120" r="104"/>
+          <circle class="timer-ring" id="ring" cx="120" cy="120" r="104"
+            stroke-dasharray="653.45" stroke-dashoffset="0"/>
+        </svg>
+        <div class="timer-center">
+          <div class="timer-badge idle" id="status">—</div>
+          <div class="timer-count" id="count">--:--</div>
+          <div class="timer-subject" id="subject">—</div>
+        </div>
+      </div>
+      <div class="day-progress">
+        <div class="day-progress-text" id="dayProgressText">—</div>
+        <div class="day-progress-bar"><div class="day-progress-fill" id="dayProgressFill"></div></div>
+      </div>
+      <div class="switch-row">
+        <span id="demoLabel">—</span>
+        <div class="switch" id="demoSwitch"></div>
+      </div>
+    </div>
+    <div class="glass next-card">
+      <div class="next-label" id="nextLabel">—</div>
+      <div id="nextContent"></div>
+    </div>
+  </section>
+  <section class="view" id="view-schedule">
+    <div class="days" id="days"></div>
+    <div class="glass auto-block">
+      <div class="auto-row">
+        <span class="auto-label" id="firstStartLabel">—</span>
+        <input class="auto-input" id="firstStart" type="time" value="08:30">
+      </div>
+      <div class="auto-row">
+        <span class="auto-label" id="countLabel">—</span>
+        <div class="counter">
+          <button class="cnt-btn" id="cntMinus">−</button>
+          <span class="cnt-val" id="cntVal">0</span>
+          <button class="cnt-btn" id="cntPlus">+</button>
+        </div>
+      </div>
+      <div class="auto-end" id="autoEnd"></div>
+    </div>
+    <div id="lessons"></div>
+    <div class="actions">
+      <button class="btn" id="copyBtn">—</button>
+      <button class="btn danger" id="clearBtn">—</button>
+    </div>
+  </section>
+  <section class="view" id="view-themes">
+    <div class="glass" style="padding:16px 18px;margin-bottom:14px">
+      <div class="section-title" style="margin-top:0" id="themesTitle">—</div>
+      <div class="theme-grid" id="themeGrid"></div>
+      <div class="section-title" id="photoTitle">—</div>
+      <div class="upload-row">
+        <label class="file-btn" for="photoInput" id="photoLabel">—</label>
+        <input id="photoInput" type="file" accept="image/*" style="display:none">
+        <button class="btn" id="photoClear" style="flex:0 0 auto;padding:11px 14px">×</button>
+      </div>
+      <div class="range-row">
+        <label id="darkenLabel">—</label>
+        <input type="range" id="darkenRange" min="0" max="90" value="0">
+      </div>
+    </div>
+  </section>
+  <section class="view" id="view-break">
+    <div class="glass game-card">
+      <div class="game-title" id="reactionTitle">—</div>
+      <div class="reaction-area" id="reactionArea">—</div>
+      <div class="reaction-stats">
+        <span id="reactionBestLabel">— <b id="reactionBest">—</b></span>
+        <span id="reactionLastLabel">— <b id="reactionLast">—</b></span>
+      </div>
+    </div>
+    <div class="glass game-card">
+      <div class="game-title" id="tttTitle">—</div>
+      <div class="ttt-status" id="tttStatus">—</div>
+      <div class="ttt-board" id="tttBoard"></div>
+      <div class="ttt-stats">
+        <span id="tttWinsLabel">— <b id="tttWins">0</b></span>
+        <span id="tttLossesLabel">— <b id="tttLosses">0</b></span>
+        <span id="tttDrawsLabel">— <b id="tttDraws">0</b></span>
+      </div>
+      <div style="text-align:center;margin-top:12px">
+        <button class="btn" id="tttReset" style="max-width:180px;margin:0 auto">—</button>
+      </div>
+    </div>
+  </section>
+  <section class="view" id="view-widgets">
+    <div class="widget-stage">
+      <div class="live-badge"><span class="live-dot"></span><span id="liveLabel">Live Preview</span></div>
+      <div class="w-stage-wrap">
+        <div class="w-preview" id="wPreview"></div>
+      </div>
+    </div>
+    <div class="glass widget-card">
+      <div class="w-label" id="wSizeLabel">—</div>
+      <div class="w-size-row" id="wSizeRow">
+        <button class="w-size-btn" data-size="medium"><span class="sz-icon">4×2</span><span id="wSizeMediumLabel">—</span></button>
+        <button class="w-size-btn" data-size="compact"><span class="sz-icon">2×2</span><span id="wSizeCompactLabel">—</span></button>
+      </div>
+    </div>
+    <div class="glass widget-card">
+      <div class="w-label" id="wStyleLabel">—</div>
+      <div class="w-style-row" id="wStyleRow">
+        <button class="w-style-btn" data-style="classic"><div class="w-style-preview" style="background:linear-gradient(145deg,#1e2952,#0f172a)"></div><span id="wStyleClassicLabel">—</span></button>
+        <button class="w-style-btn" data-style="glass"><div class="w-style-preview" style="background:linear-gradient(145deg,rgba(255,255,255,.35),rgba(255,255,255,.15));backdrop-filter:blur(8px)"></div><span id="wStyleGlassLabel">—</span></button>
+        <button class="w-style-btn" data-style="neon"><div class="w-style-preview" style="background:#05070d;border:2px solid #38bdf8;box-shadow:0 0 12px #38bdf8 inset"></div><span id="wStyleNeonLabel">—</span></button>
+        <button class="w-style-btn" data-style="light"><div class="w-style-preview" style="background:#fff;border:1px solid rgba(0,0,0,.1)"></div><span id="wStyleLightLabel">—</span></button>
+      </div>
+    </div>
+    <div class="glass widget-card">
+      <div class="w-label" id="wColorLabel">—</div>
+      <div class="w-color-row" id="wColorRow">
+        <button class="w-color-btn" data-color="#8b5cf6" style="background:#8b5cf6;color:#8b5cf6"></button>
+        <button class="w-color-btn" data-color="#22c55e" style="background:#22c55e;color:#22c55e"></button>
+        <button class="w-color-btn" data-color="#ef4444" style="background:#ef4444;color:#ef4444"></button>
+        <button class="w-color-btn" data-color="#f97316" style="background:#f97316;color:#f97316"></button>
+        <button class="w-color-btn" data-color="#06b6d4" style="background:#06b6d4;color:#06b6d4"></button>
+        <button class="w-color-btn" data-color="#ec4899" style="background:#ec4899;color:#ec4899"></button>
+      </div>
+      <div class="w-slider-row" style="margin-top:14px">
+        <label><span id="wOpacityLabel">—</span><b id="wOpacityVal">100%</b></label>
+        <input type="range" id="wOpacityRange" min="25" max="100" value="100">
+      </div>
+    </div>
+    <button class="add-widget-btn" id="addWidgetBtn">—</button>
+  </section>
+</main>
+<nav class="glass">
+  <button class="nav-btn active" data-view="home">
+    <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+    <span data-t="nav_home">—</span>
+  </button>
+  <button class="nav-btn" data-view="schedule">
+    <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+    <span data-t="nav_schedule">—</span>
+  </button>
+  <button class="nav-btn" data-view="themes">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg>
+    <span data-t="nav_themes">—</span>
+  </button>
+  <button class="nav-btn" data-view="break">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    <span data-t="nav_break">—</span>
+  </button>
+  <button class="nav-btn" data-view="widgets">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    <span data-t="nav_widgets">—</span>
+  </button>
+</nav>
+<div class="modal-overlay" id="modal">
+  <div class="glass modal">
+    <h3 id="modalTitle">—</h3>
+    <div class="field">
+      <label id="fNameLabel">—</label>
+      <input id="fName" placeholder="">
+      <div class="chips" id="subjectChips"></div>
+    </div>
+    <div class="field" id="timeFields">
+      <label id="fStartLabel">—</label>
+      <input id="fStart" type="time" value="08:30">
+      <label style="margin-top:10px" id="fEndLabel">—</label>
+      <input id="fEnd" type="time" value="09:15">
+      <label style="margin-top:10px" id="fRoomLabel">—</label>
+      <input id="fRoom" placeholder="">
+    </div>
+    <div class="field" id="durFields" style="display:none">
+      <label id="fDurLabel">—</label>
+      <div class="chips" id="durChips"></div>
+      <label style="margin-top:10px" id="fBreakLabel">—</label>
+      <div class="chips" id="breakChips"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="cancelBtn">—</button>
+      <button class="btn primary" id="saveBtn">—</button>
+    </div>
+  </div>
 </div>
+<div class="sheet-overlay" id="sheetOverlay">
+  <div class="sheet glass">
+    <div class="sheet-handle"></div>
+    <h3 id="sheetTitle">—</h3>
+    <div class="instr-block">
+      <div class="instr-title"><span>📱</span><span id="sheetIosTitle">—</span></div>
+      <div class="instr-steps" id="sheetIosSteps">—</div>
+    </div>
+    <div class="instr-block">
+      <div class="instr-title"><span>🤖</span><span id="sheetAndroidTitle">—</span></div>
+      <div class="instr-steps" id="sheetAndroidSteps">—</div>
+    </div>
+    <button class="btn primary" id="sheetCloseBtn" style="width:100%;padding:14px;margin-top:6px">—</button>
+  </div>
 </div>
-</section>
-<nav class="days-nav" id="daysNav"></nav>
-<div class="lessons-swipe-area" id="lessonsSwipeArea"><section class="lessons-list" id="lessonsList"></section></div>
-<button class="fab" id="addBtn" aria-label="Додати урок"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-</div>
-<div class="modal-overlay" id="lessonModal">
-<div class="modal-sheet">
-<div class="sheet-handle"></div>
-<h2 class="sheet-title" id="lessonModalTitle">Новий урок</h2>
-<form id="lessonForm" class="form">
-<label class="field"><span>Назва предмету</span><input type="text" id="lessonName" required maxlength="60" placeholder="Математика" autocomplete="off"/></label>
-<label class="field"><span>Кабінет / нотатка</span><input type="text" id="lessonRoom" maxlength="60" placeholder="Каб. 204" autocomplete="off"/></label>
-<label class="field"><span>Домашнє завдання / нотатка (необов'язково)</span><input type="text" id="lessonNote" maxlength="80" placeholder="Впр. 5, ст. 12" autocomplete="off"/></label>
-<div class="field-row">
-<label class="field"><span>Початок</span><input type="time" id="lessonStart" required/></label>
-<label class="field"><span>Кінець</span><input type="time" id="lessonEnd" required/></label>
-</div>
-<label class="field"><span>День тижня</span><select id="lessonDay"><option value="1">Понеділок</option><option value="2">Вівторок</option><option value="3">Середа</option><option value="4">Четвер</option><option value="5">П'ятниця</option><option value="6">Субота</option><option value="0">Неділя</option></select></label>
-<div class="field"><span>Колір маркера</span><div class="color-picker-row" id="lessonColorPicker"></div></div>
-<div class="form-actions"><button type="button" class="btn btn-ghost" id="cancelLessonBtn">Скасувати</button><button type="submit" class="btn btn-primary">Зберегти</button></div>
-</form>
-</div>
-</div>
-<div class="modal-overlay" id="settingsModal">
-<div class="modal-sheet">
-<div class="sheet-handle"></div>
-<h2 class="sheet-title">Налаштування</h2>
-<div class="settings-group">
-<h3 class="group-title">Швидкі теми</h3>
-<div class="themes-grid">
-<button class="theme-preset" data-theme="glass"><div class="theme-preset-preview glass"></div><div><div class="theme-preset-name">Скло iOS</div><div class="theme-preset-desc">Преміальний вигляд</div></div></button>
-<button class="theme-preset" data-theme="dark"><div class="theme-preset-preview dark"></div><div><div class="theme-preset-name">Глибокий темний</div><div class="theme-preset-desc">Стриманий стиль</div></div></button>
-<button class="theme-preset" data-theme="light"><div class="theme-preset-preview light"></div><div><div class="theme-preset-name">Світлий мінімалізм</div><div class="theme-preset-desc">Чистий дизайн</div></div></button>
-<button class="theme-preset" data-theme="cyber"><div class="theme-preset-preview cyber"></div><div><div class="theme-preset-name">Кіберпанк</div><div class="theme-preset-desc">Яскраві неони</div></div></button>
-<button class="theme-preset" data-theme="titan"><div class="theme-preset-preview titan"></div><div><div class="theme-preset-name">Опівнічний титан</div><div class="theme-preset-desc">Графіт + рамка</div></div></button>
-<button class="theme-preset" data-theme="aurora"><div class="theme-preset-preview aurora"></div><div><div class="theme-preset-name">Північне сяйво</div><div class="theme-preset-desc">Скляний градієнт</div></div></button>
-<button class="theme-preset" data-theme="sunset"><div class="theme-preset-preview sunset"></div><div><div class="theme-preset-name">Захід сонця</div><div class="theme-preset-desc">Фіолет → теракота</div></div></button>
-<button class="theme-preset" data-theme="cream"><div class="theme-preset-preview cream"></div><div><div class="theme-preset-name">Теплий крем</div><div class="theme-preset-desc">Світлий преміум</div></div></button>
-</div>
-</div>
-<div class="settings-group">
-<h3 class="group-title">Акцентний колір</h3>
-<div class="accent-palette" id="accentPalette"></div>
-</div>
-<div class="settings-group">
-<h3 class="group-title">Стиль таймера</h3>
-<div class="timer-style-row" id="timerStyleRow">
-<button class="timer-style-btn" data-style="standard"><span class="preview" style="font-family:-apple-system,SF Pro Display,sans-serif">00:45</span><span class="label">Стандарт</span></button>
-<button class="timer-style-btn" data-style="mono"><span class="preview" style="font-family:ui-monospace,Menlo,monospace">00:45</span><span class="label">Електронний</span></button>
-<button class="timer-style-btn" data-style="rounded"><span class="preview" style="font-family:ui-rounded,-apple-system,sans-serif;font-weight:700">00:45</span><span class="label">Округлий</span></button>
-</div>
-</div>
-<div class="settings-group">
-<h3 class="group-title">Фон картки</h3>
-<div class="color-palette" id="colorPalette"></div>
-<div class="preview-image" id="bgPreview"><img id="bgPreviewImg" alt=""/></div>
-<div class="row-actions"><label class="btn btn-ghost file-btn"><input type="file" accept="image/*" id="bgImageInput" hidden/>Завантажити фото</label><button type="button" class="btn btn-ghost" id="clearBgImageBtn">Очистити фото</button></div>
-<div class="crop-panel" id="cropPanel">
-<div class="crop-panel-header"><div class="crop-panel-title"><svg viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"/></svg>Кадрування</div><button type="button" class="crop-panel-reset" id="cropResetBtn">Скинути</button></div>
-<div class="crop-mini-preview" id="cropMiniPreview"><img class="crop-mini-photo" id="cropMiniPhoto" alt="" draggable="false"/></div>
-<label class="field"><span>Масштаб <b id="zoomVal">100%</b></span><input type="range" id="zoomRange" min="100" max="250" value="100" step="1"/></label>
-<label class="field"><span>Позиція ↕ <b id="posYVal">50%</b></span><input type="range" id="posYRange" min="0" max="100" value="50" step="1"/></label>
-<label class="field"><span>Позиція ↔ <b id="posXVal">50%</b></span><input type="range" id="posXRange" min="0" max="100" value="50" step="1"/></label>
-<p class="hint">💡 Можна <b>перетягнути фото пальцем</b> прямо на картці вгорі.</p>
-</div>
-<label class="field"><span>Затемнення фото <b id="tintVal">35%</b></span><input type="range" id="tintRange" min="0" max="80" value="35"/></label>
-</div>
-<div class="settings-group">
-<h3 class="group-title">Текст</h3>
-<label class="field"><span>Колір тексту</span><input type="color" id="textColor" value="#ffffff"/></label>
-<label class="field"><span>Розмір шрифту <b id="fontSizeVal">16px</b></span><input type="range" id="fontSizeRange" min="12" max="26" value="16"/></label>
-<div class="field"><span>Скруглення картки</span><div class="radius-options" id="radiusOptions">
-<button type="button" class="opt-btn" data-radius="20">Класика<br><small>20px</small></button>
-<button type="button" class="opt-btn" data-radius="32">Округлі<br><small>32px</small></button>
-<button type="button" class="opt-btn" data-radius="40">Супер-еліпс<br><small>40px</small></button>
-</div></div>
-<div class="field"><span>Товщина цифр таймера</span><div class="weight-options" id="weightOptions">
-<button type="button" class="opt-btn" data-weight="300">Тонкий iOS<br><small>300</small></button>
-<button type="button" class="opt-btn" data-weight="700">Жирний<br><small>700</small></button>
-</div></div>
-</div>
-<div class="settings-group">
-<h3 class="group-title">Ефекти</h3>
-<div class="toggle-row"><div><div class="toggle-row-label">Шпалери під віджетом</div><div class="toggle-row-desc">Градієнт на фоні</div></div><label class="switch"><input type="checkbox" id="wallpaperToggle"/><span class="switch-track"></span></label></div>
-<div class="toggle-row"><div><div class="toggle-row-label">Демо-таймер</div><div class="toggle-row-desc">Імітує активний урок</div></div><label class="switch"><input type="checkbox" id="demoToggle"/><span class="switch-track"></span></label></div>
-</div>
-<div class="settings-group">
-<h3 class="group-title">Сповіщення</h3>
-<p class="hint" id="notifHint"></p>
-<button type="button" class="btn btn-primary full" id="enableNotifBtn">Увімкнути сповіщення</button>
-<button type="button" class="btn btn-ghost full" id="testNotifBtn">Тест сповіщення та звуку</button>
-<label class="field"><span>Нагадати за</span><select id="notifyBefore"><option value="2">2 хвилини</option><option value="5">5 хвилин</option><option value="10">10 хвилин</option></select></label>
-</div>
-<div class="settings-group">
-<h3 class="group-title">Обмін розкладом</h3>
-<div class="row-actions"><button type="button" class="btn btn-primary" id="exportBtn">Скопіювати код</button><button type="button" class="btn btn-ghost" id="importToggleBtn">Вставити код</button></div>
-<div class="import-area" id="importArea"><textarea id="importTextarea" placeholder="Вставте код розкладу друга..."></textarea><button type="button" class="btn btn-primary full" id="importConfirmBtn">Завантажити розклад</button></div>
-</div>
-<div class="settings-group">
-<h3 class="group-title">Дані</h3>
-<button type="button" class="btn btn-ghost full" id="fillSampleBtn">Заповнити прикладом</button>
-<label class="btn btn-primary full file-btn" id="ocrBtnLabel"><input type="file" accept="image/*" id="ocrImageInput" hidden/>📷 Розпізнати розклад з фото</label>
-<div class="hint" id="ocrStatus" style="display:none;text-align:center;font-weight:600"></div>
-<button type="button" class="btn btn-danger full" id="clearAllLessonsBtn">Очистити розклад</button>
-</div>
-<div class="form-actions"><button type="button" class="btn btn-ghost" id="resetSettingsBtn">Скинути дизайн</button><button type="button" class="btn btn-primary" id="closeSettingsBtn">Готово</button></div>
-</div>
-</div>
-<div class="action-sheet" id="actionSheet">
-<div class="action-sheet-inner">
-<div class="action-sheet-group">
-<div class="action-sheet-title" id="actionSheetTitle">Урок</div>
-<button class="action-sheet-btn" id="actionEdit"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Редагувати</button>
-<button class="action-sheet-btn danger" id="actionDelete"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>Видалити</button>
-</div>
-<div class="action-sheet-group"><button class="action-sheet-btn cancel" id="actionCancel">Скасувати</button></div>
-</div>
-</div>
-<div class="toast" id="toast"></div>
 <script>
-"use strict";
-const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const DAYS=["Нд","Пн","Вт","Ср","Чт","Пт","Сб"],DAYS_FULL=["Неділя","Понеділок","Вівторок","Середа","Четвер","П'ятниця","Субота"];
-const LESSON_COLORS=["#0a84ff","#5e5ce6","#bf5af2","#ff375f","#ff9f0a","#30d158"];
-const ACCENT_COLORS=["#0a84ff","#5e5ce6","#bf5af2","#ff375f","#30d158","#ffffff"];
-const pad=n=>String(n).padStart(2,"0"),timeToMin=t=>{const[h,m]=t.split(":").map(Number);return h*60+m};
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const cap=s=>s.charAt(0).toUpperCase()+s.slice(1),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-const KEYS={lessons:"sch.lessons.v6",settings:"sch.settings.v6",notif:"sch.notif.v6"};
-const Store={get(k,f){try{const r=localStorage.getItem(k);return r?JSON.parse(r):f}catch(e){return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){console.error(e);return false}}};
-const STD_TIMES=[["08:30","09:15"],["09:25","10:10"],["10:25","11:10"],["11:20","12:05"],["12:15","13:00"],["13:10","13:55"],["14:05","14:50"],["15:00","15:45"]];
-const STOP_WORDS=/^(головна|навчання|цікаве|меню|профіль|налаштування|дзвінки|оцінки|щоденник|розклад|вхід|вихід|назад|далі|сьогодні|ok|okay)$/i;
-const NAV_STOP=/^(головна|навчання|цікаве|меню)$/i;
-function cleanName(s){
-  s=s.replace(/5\s*[ТT][ЕE][МM]/gi,"STEM");
-  s=s.replace(/География/gi,"Географія");
-  s=s.replace(/Математика/gi,"Математика");
-  s=s.replace(/[©®™|@#№<>~^_*+=]/g," ");
-  s=s.replace(/\bДЗ\b/gi," ").replace(/Д\/З/gi," ").replace(/\bд\.?\s?з\.?\b/gi," ");
-  s=s.replace(/\s+3\s*$/," ");
-  s=s.replace(/[^\p{L}\p{N}\s.\-–—'’]/gu," ");
-  s=s.replace(/\s+/g," ").trim();
-  s=s.replace(/[\s\-–—.]+$/g,"");
-  const parts=s.split(" ");
-  while(parts.length>1){
-    const last=parts[parts.length-1];
-    if(last.length<=2&&/^[A-Za-zА-Яа-яЇїІіЄєҐґЁё]{1,2}$/.test(last)){parts.pop();continue}
-    break;
+const I18N={
+  uk:{
+    nav_home:'Головна',nav_schedule:'Розклад',nav_themes:'Теми',nav_break:'Перерва',nav_widgets:'Віджети',
+    days:['Пн','Вт','Ср','Чт','Пт','Сб'],
+    day_cnt:'{n} ур.',
+    status_active:'ЙДЕ УРОК',status_break:'ПЕРЕРВА',status_idle:'ОЧІКУВАННЯ',status_done:'ЗАВЕРШЕНО',
+    subject_empty:'Немає уроків на сьогодні',subject_demo:'Демо: Математика',
+    subject_next_prefix:'Далі: ',subject_room_suffix:' · каб. ',
+    progress_none:'Урок 0 із 0 • Кінець дня о <b>--:--</b>',
+    progress_tpl:'Урок {i} із {n} • Кінець дня о <b>{t}</b>',
+    demo_label:'Демо-режим',
+    next_label:'Далі за розкладом',
+    next_empty:'Немає даних. Додайте уроки у вкладці «Розклад».',
+    next_empty_today:'На сьогодні уроків більше немає.',
+    first_start_label:'Початок першого уроку',
+    count_label:'Кількість уроків',
+    auto_end_tpl:'Уроки закінчаться о <b>{t}</b>',
+    copy_btn:'Скопіювати на Пн–Пт',
+    clear_btn:'Очистити день',
+    lesson_empty:'Уроків на цей день немає. Натисніть «+», щоб додати.',
+    lesson_name_default:'Урок ',
+    lesson_edit:'Змінити',
+    lesson_break_after:'Перерва після уроку: {n} хв',
+    lesson_dur:'{n} хв',
+    confirm_clear:'Очистити всі уроки цього дня?',
+    alert_no_lessons:'Немає уроків для копіювання',
+    alert_name:'Введіть назву предмету',
+    alert_time:'Перевірте час',
+    modal_new:'Новий урок',modal_edit:'Змінити урок',
+    f_name:'Назва предмету',f_name_ph:'Наприклад, Математика',
+    f_start:'Час початку',f_end:'Час кінця',f_room:'Кабінет',f_room_ph:'Наприклад, 204',
+    f_dur:'Тривалість уроку',f_break:'Перерва після уроку',
+    cancel:'Скасувати',save:'Зберегти',
+    subjects:['Математика','Українська мова','Історія','Фізика','Хімія','Біологія','Англійська','Географія','Література','Інформатика'],
+    themes_title:'Теми оформлення',
+    photo_title:'Власний фон',
+    photo_label:'Завантажити своє фото на фон',
+    photo_clear:'Прибрати фото',
+    darken_label:'Затемнення фону',
+    theme_cosmos:'Глибокий космос',theme_emerald:'Смарагдовий неон',theme_sunset:'Кібер-захід',
+    theme_gold:'Золотий титан',theme_ice:'Крижаний ціан',
+    reaction_title:'Тест реакції',
+    reaction_go:'Чекайте на зелений...',reaction_wait:'Натисніть, щоб почати',
+    reaction_click:'КЛІК!',reaction_early:'Зарано! Спробуйте ще раз',reaction_result:'Ваш час: {ms} мс',
+    reaction_best:'Найкращий',reaction_last:'Останній',
+    ttt_title:'Хрестики-нулики',
+    ttt_your:'Ваш хід (X)',ttt_bot:'Хід бота...',ttt_win:'Ви виграли! 🎉',ttt_lose:'Бот виграв',ttt_draw:'Нічия',
+    ttt_wins:'Перемоги',ttt_losses:'Поразки',ttt_draws:'Нічиї',ttt_reset:'Нова гра',
+    live_label:'Живий перегляд',
+    w_size_label:'Розмір віджета',
+    w_size_medium:'4×2 Середній',w_size_compact:'2×2 Компактний',
+    w_style_label:'Стиль оформлення',
+    w_style_classic:'Класика',w_style_glass:'Liquid Glass',w_style_neon:'Неон',w_style_light:'Світлий',
+    w_color_label:'Колір акценту',
+    w_opacity_label:'Насиченість фону',
+    w_add_btn:'Додати віджет на екран',
+    w_loading:'Зараз триває',w_break:'Перерва',w_next:'Далі',
+    w_demo_subject:'Алгебра',w_demo_time:'18 хв',
+    sheet_title:'Додати на головний екран',
+    sheet_ios_title:'iPhone / iPad (Safari)',
+    sheet_ios_steps:'1. Відкрийте сайт у <b>Safari</b><br>2. Натисніть кнопку <b>Поділитися</b> (квадрат зі стрілкою вгору)<br>3. Виберіть <b>«На початковий екран»</b><br>4. Натисніть <b>«Додати»</b>',
+    sheet_android_title:'Android (Chrome)',
+    sheet_android_steps:'1. Відкрийте сайт у <b>Chrome</b><br>2. Натисніть <b>меню (⋮)</b> у правому верхньому куті<br>3. Виберіть <b>«Додати на головний екран»</b><br>4. Підтвердіть <b>«Додати»</b>',
+    sheet_close:'Зрозуміло'
+  },
+  ru:{
+    nav_home:'Главная',nav_schedule:'Расписание',nav_themes:'Темы',nav_break:'Перемена',nav_widgets:'Виджеты',
+    days:['Пн','Вт','Ср','Чт','Пт','Сб'],
+    day_cnt:'{n} ур.',
+    status_active:'ИДЁТ УРОК',status_break:'ПЕРЕМЕНА',status_idle:'ОЖИДАНИЕ',status_done:'ЗАВЕРШЕНО',
+    subject_empty:'Нет уроков на сегодня',subject_demo:'Демо: Математика',
+    subject_next_prefix:'Далее: ',subject_room_suffix:' · каб. ',
+    progress_none:'Урок 0 из 0 • Конец дня в <b>--:--</b>',
+    progress_tpl:'Урок {i} из {n} • Конец дня в <b>{t}</b>',
+    demo_label:'Демо-режим',
+    next_label:'Далее по расписанию',
+    next_empty:'Нет данных. Добавьте уроки во вкладке «Расписание».',
+    next_empty_today:'На сегодня уроков больше нет.',
+    first_start_label:'Начало первого урока',
+    count_label:'Количество уроков',
+    auto_end_tpl:'Уроки закончатся в <b>{t}</b>',
+    copy_btn:'Скопировать на Пн–Пт',
+    clear_btn:'Очистить день',
+    lesson_empty:'Уроков на этот день нет. Нажмите «+», чтобы добавить.',
+    lesson_name_default:'Урок ',
+    lesson_edit:'Изменить',
+    lesson_break_after:'Перемена после урока: {n} мин',
+    lesson_dur:'{n} мин',
+    confirm_clear:'Очистить все уроки этого дня?',
+    alert_no_lessons:'Нет уроков для копирования',
+    alert_name:'Введите название предмета',
+    alert_time:'Проверьте время',
+    modal_new:'Новый урок',modal_edit:'Изменить урок',
+    f_name:'Название предмета',f_name_ph:'Например, Математика',
+    f_start:'Время начала',f_end:'Время конца',f_room:'Кабинет',f_room_ph:'Например, 204',
+    f_dur:'Длительность урока',f_break:'Перемена после урока',
+    cancel:'Отмена',save:'Сохранить',
+    subjects:['Математика','Русский язык','История','Физика','Химия','Биология','Английский','География','Литература','Информатика'],
+    themes_title:'Темы оформления',
+    photo_title:'Своё фото',
+    photo_label:'Загрузить своё фото на фон',
+    photo_clear:'Убрать фото',
+    darken_label:'Затемнение фона',
+    theme_cosmos:'Глубокий космос',theme_emerald:'Изумрудный неон',theme_sunset:'Кибер-закат',
+    theme_gold:'Золотой титан',theme_ice:'Ледяной циан',
+    reaction_title:'Тест реакции',
+    reaction_go:'Ждите зелёный...',reaction_wait:'Нажмите, чтобы начать',
+    reaction_click:'КЛИК!',reaction_early:'Рано! Попробуйте ещё раз',reaction_result:'Ваше время: {ms} мс',
+    reaction_best:'Лучший',reaction_last:'Последний',
+    ttt_title:'Крестики-нолики',
+    ttt_your:'Ваш ход (X)',ttt_bot:'Ход бота...',ttt_win:'Вы выиграли! 🎉',ttt_lose:'Бот выиграл',ttt_draw:'Ничья',
+    ttt_wins:'Победы',ttt_losses:'Поражения',ttt_draws:'Ничьи',ttt_reset:'Новая игра',
+    live_label:'Живой просмотр',
+    w_size_label:'Размер виджета',
+    w_size_medium:'4×2 Средний',w_size_compact:'2×2 Компактный',
+    w_style_label:'Стиль оформления',
+    w_style_classic:'Классика',w_style_glass:'Liquid Glass',w_style_neon:'Неон',w_style_light:'Светлый',
+    w_color_label:'Цвет акцента',
+    w_opacity_label:'Насыщенность фона',
+    w_add_btn:'Добавить виджет на экран',
+    w_loading:'Сейчас идёт',w_break:'Перемена',w_next:'Далее',
+    w_demo_subject:'Алгебра',w_demo_time:'18 мин',
+    sheet_title:'Добавить на главный экран',
+    sheet_ios_title:'iPhone / iPad (Safari)',
+    sheet_ios_steps:'1. Откройте сайт в <b>Safari</b><br>2. Нажмите кнопку <b>Поделиться</b> (квадрат со стрелкой вверх)<br>3. Выберите <b>«На экран «Домой»»</b><br>4. Нажмите <b>«Добавить»</b>',
+    sheet_android_title:'Android (Chrome)',
+    sheet_android_steps:'1. Откройте сайт в <b>Chrome</b><br>2. Нажмите <b>меню (⋮)</b> в правом верхнем углу<br>3. Выберите <b>«Добавить на главный экран»</b><br>4. Подтвердите <b>«Добавить»</b>',
+    sheet_close:'Понятно'
+  },
+  en:{
+    nav_home:'Home',nav_schedule:'Schedule',nav_themes:'Themes',nav_break:'Break',nav_widgets:'Widgets',
+    days:['Mon','Tue','Wed','Thu','Fri','Sat'],
+    day_cnt:'{n} cl.',
+    status_active:'CLASS',status_break:'BREAK',status_idle:'IDLE',status_done:'DONE',
+    subject_empty:'No classes today',subject_demo:'Demo: Math',
+    subject_next_prefix:'Next: ',subject_room_suffix:' · room ',
+    progress_none:'Class 0 of 0 • Day ends at <b>--:--</b>',
+    progress_tpl:'Class {i} of {n} • Day ends at <b>{t}</b>',
+    demo_label:'Demo mode',
+    next_label:'Next up',
+    next_empty:'No data. Add classes in the "Schedule" tab.',
+    next_empty_today:'No more classes today.',
+    first_start_label:'First class start',
+    count_label:'Number of classes',
+    auto_end_tpl:'Classes end at <b>{t}</b>',
+    copy_btn:'Copy to Mon–Fri',
+    clear_btn:'Clear day',
+    lesson_empty:'No classes on this day. Press "+" to add.',
+    lesson_name_default:'Class ',
+    lesson_edit:'Edit',
+    lesson_break_after:'Break after class: {n} min',
+    lesson_dur:'{n} min',
+    confirm_clear:'Clear all classes on this day?',
+    alert_no_lessons:'No classes to copy',
+    alert_name:'Enter subject name',
+    alert_time:'Check the time',
+    modal_new:'New class',modal_edit:'Edit class',
+    f_name:'Subject name',f_name_ph:'e.g. Math',
+    f_start:'Start time',f_end:'End time',f_room:'Room',f_room_ph:'e.g. 204',
+    f_dur:'Class duration',f_break:'Break after class',
+    cancel:'Cancel',save:'Save',
+    subjects:['Math','English','History','Physics','Chemistry','Biology','Science','Geography','Literature','CS'],
+    themes_title:'Appearance themes',
+    photo_title:'Custom background',
+    photo_label:'Upload your own photo',
+    photo_clear:'Remove photo',
+    darken_label:'Background darkening',
+    theme_cosmos:'Deep Cosmos',theme_emerald:'Emerald Neon',theme_sunset:'Cyber Sunset',
+    theme_gold:'Golden Titan',theme_ice:'Ice Cyan',
+    reaction_title:'Reaction test',
+    reaction_go:'Wait for green...',reaction_wait:'Tap to start',
+    reaction_click:'CLICK!',reaction_early:'Too early! Try again',reaction_result:'Your time: {ms} ms',
+    reaction_best:'Best',reaction_last:'Last',
+    ttt_title:'Tic-tac-toe',
+    ttt_your:'Your turn (X)',ttt_bot:'Bot is thinking...',ttt_win:'You won! 🎉',ttt_lose:'Bot won',ttt_draw:'Draw',
+    ttt_wins:'Wins',ttt_losses:'Losses',ttt_draws:'Draws',ttt_reset:'New game',
+    live_label:'Live Preview',
+    w_size_label:'Widget size',
+    w_size_medium:'4×2 Medium',w_size_compact:'2×2 Compact',
+    w_style_label:'Style',
+    w_style_classic:'Classic',w_style_glass:'Liquid Glass',w_style_neon:'Neon',w_style_light:'Light',
+    w_color_label:'Accent color',
+    w_opacity_label:'Background saturation',
+    w_add_btn:'Add widget to home screen',
+    w_loading:'Now',w_break:'Break',w_next:'Next',
+    w_demo_subject:'Algebra',w_demo_time:'18 min',
+    sheet_title:'Add to home screen',
+    sheet_ios_title:'iPhone / iPad (Safari)',
+    sheet_ios_steps:'1. Open the site in <b>Safari</b><br>2. Tap the <b>Share</b> button (square with up arrow)<br>3. Choose <b>«Add to Home Screen»</b><br>4. Tap <b>«Add»</b>',
+    sheet_android_title:'Android (Chrome)',
+    sheet_android_steps:'1. Open the site in <b>Chrome</b><br>2. Tap the <b>menu (⋮)</b> in the top-right corner<br>3. Choose <b>«Add to Home screen»</b><br>4. Confirm <b>«Add»</b>',
+    sheet_close:'Got it'
   }
-  return parts.join(" ").trim();
-}
-function isJunkLine(l){
-  if(!l)return true;
-  const letters=(l.match(/[A-Za-zА-Яа-яЇїІіЄєҐґЁё]/g)||[]).length;
-  if(letters<3)return true;
-  const runs=l.match(/[A-Za-zА-Яа-яЇїІіЄєҐґЁё]{4,}/g);
-  if(!runs||runs.length===0)return true;
-  if(/^(понеділок|вівторок|середа|четвер|п'?ятниця|субота|неділя|пн|вт|ср|чт|пт|сб|нд)\b/i.test(l)&&l.length<30)return true;
-  if(/^(січ|лют|берез|квіт|трав|черв|лип|серп|вер|жовт|лист|груд)/i.test(l)&&l.length<40)return true;
-  if(/^\d{1,2}[./]\d{1,2}[./]?\d{0,4}$/.test(l))return true;
-  if(/^(дата|день|тиждень|дзвінки)/i.test(l)&&l.length<25)return true;
-  return false;
-}
-function parseScheduleText(raw){
-  const lines=raw.split(/\r?\n/).map(l=>l.replace(/\s+/g," ").trim()).filter(l=>l.length>0);
-  const timeRe=/(\d{1,2})\s*[:.,\s]\s*(\d{2})\s*[-–—]\s*(\d{1,2})\s*[:.,\s]\s*(\d{2})/;
-  const out=[];
-  let currentTitle="";
-  let currentHasTime=false;
-  const times=[];
-  for(let i=0;i<lines.length;i++){
-    const m=lines[i].match(timeRe);
-    if(m&&+m[1]<=23&&+m[3]<=23&&+m[2]<=59&&+m[4]<=59){times.push({idx:i,start:`${pad(+m[1])}:${pad(+m[2])}`,end:`${pad(+m[3])}:${pad(+m[4])}`})}
-  }
-  const timeByIdx=new Map(times.map(t=>[t.idx,t]));
-  for(let i=0;i<lines.length;i++){
-    const line=lines[i];
-    if(NAV_STOP.test(line)){
-      if(out.length>0&&!currentHasTime){out.pop()}
-      break;
-    }
-    if(isJunkLine(line))continue;
-    const t=timeByIdx.get(i);
-    if(t){
-      const titlePart=cleanName(line.replace(timeRe," "));
-      let name=currentTitle;
-      if(titlePart&&titlePart.length>=2){name=name?(name+" "+titlePart).trim():titlePart}
-      name=cleanName(name);
-      if(name&&name.length>=2){out.push({name,start:t.start,end:t.end})}
-      else if(out.length>0){const last=out[out.length-1];last.start=t.start;last.end=t.end}
-      currentTitle="";
-      currentHasTime=true;
-      continue;
-    }
-    const cleaned=cleanName(line);
-    if(cleaned.length<2)continue;
-    if(STOP_WORDS.test(cleaned))continue;
-    if(currentTitle&&!/[.!?]$/.test(currentTitle)&&/^[а-яіїєґa-z]/.test(cleaned)){
-      currentTitle=(currentTitle+" "+cleaned).trim();
-      currentHasTime=false;
-    }else{
-      if(currentTitle&&!currentHasTime&&currentTitle.length>=3){
-        const t2=STD_TIMES[Math.min(out.length,STD_TIMES.length-1)];
-        out.push({name:cleanName(currentTitle),start:t2[0],end:t2[1]});
-      }
-      currentTitle=cleaned;
-      currentHasTime=false;
-    }
-  }
-  if(currentTitle&&out.length>0&&!currentHasTime){}
-  if(out.length>0)return out;
-  const fallback=[];
-  for(const line of lines){
-    if(NAV_STOP.test(line))break;
-    if(isJunkLine(line))continue;
-    const cleaned=cleanName(line);
-    if(cleaned.length<3)continue;
-    if(STOP_WORDS.test(cleaned))continue;
-    fallback.push(cleaned);
-  }
-  const result=[];
-  fallback.forEach((name,i)=>{
-    const t=STD_TIMES[Math.min(i,STD_TIMES.length-1)];
-    result.push({name,start:t[0],end:t[1]});
-  });
-  return result;
-}
-function preprocessImage(file){
-  return new Promise(resolve=>{
-    const img=new Image();
-    const url=URL.createObjectURL(file);
-    img.onload=()=>{
-      const maxSide=2200;
-      let w=img.naturalWidth,h=img.naturalHeight;
-      if(w>h&&w>maxSide){h=Math.round(h*maxSide/w);w=maxSide}
-      else if(h>maxSide){w=Math.round(w*maxSide/h);h=maxSide}
-      const cropW=Math.floor(w*0.78);
-      const c=document.createElement("canvas");
-      c.width=cropW*2;
-      c.height=h*2;
-      const ctx=c.getContext("2d");
-      ctx.imageSmoothingEnabled=true;
-      ctx.imageSmoothingQuality="high";
-      try{ctx.filter="contrast(180%) grayscale(100%)"}catch(e){}
-      ctx.drawImage(img,0,0,cropW,h,0,0,c.width,c.height);
-      try{ctx.filter="none"}catch(e){}
-      URL.revokeObjectURL(url);
-      resolve(c);
-    };
-    img.onerror=()=>{URL.revokeObjectURL(url);resolve(null)};
-    img.src=url;
-  });
-}
-async function runOCR(file){
-  const status=$("#ocrStatus");
-  if(!window.Tesseract){showToast("Tesseract не завантажено");return}
-  status.style.display="block";status.textContent="Підготовка зображення...";
-  let worker;
-  try{
-    const canvas=await preprocessImage(file);
-    if(!canvas){status.style.display="none";showToast("Не вдалося обробити фото");return}
-    status.textContent="Розпізнаю текст з фото... 0%";
-    worker=await Tesseract.createWorker("ukr+rus",1,{logger:m=>{if(m.status==="recognizing text"){const p=Math.round((m.progress||0)*100);status.textContent=`Розпізнаю текст з фото... ${p}%`}}});
-    const {data}=await worker.recognize(canvas);
-    await worker.terminate();
-    status.textContent="Обробка результату...";
-    const parsed=parseScheduleText(data.text||"");
-    if(parsed.length===0){status.style.display="none";showToast("Не вдалося розпізнати уроки");return}
-    const day=state.selectedDay;
-    parsed.forEach((p,i)=>{state.lessons.push({id:uid(),name:p.name,room:"",note:"",start:p.start,end:p.end,day,color:LESSON_COLORS[i%LESSON_COLORS.length]})});
-    saveLessons();renderDaysNav();renderLessons();updateWidget();
-    status.style.display="none";showToast(`Додано ${parsed.length} уроків у ${DAYS_FULL[day]}`);
-  }catch(e){console.error(e);if(worker){try{await worker.terminate()}catch(_){}}status.style.display="none";showToast("Помилка розпізнавання")}
-}
-function getSampleLessons(){const s=[{day:1,name:"Українська мова",room:"Каб. 204",note:"Впр. 5, ст. 12",start:"08:30",end:"09:15",color:"#0a84ff"},{day:1,name:"Математика",room:"Каб. 312",note:"§7, №12-15",start:"09:25",end:"10:10",color:"#5e5ce6"},{day:1,name:"Англійська мова",room:"Каб. 108",note:"Unit 3",start:"10:25",end:"11:10",color:"#30d158"},{day:2,name:"Алгебра",room:"Каб. 312",note:"Рівняння",start:"08:30",end:"09:15",color:"#5e5ce6"},{day:2,name:"Фізика",room:"Каб. 401",note:"Лабораторна",start:"09:25",end:"10:10",color:"#ff9f0a"},{day:2,name:"Біологія",room:"Каб. 207",note:"",start:"10:25",end:"11:10",color:"#30d158"},{day:3,name:"Геометрія",room:"Каб. 312",note:"Теорема Піфагора",start:"08:30",end:"09:15",color:"#bf5af2"},{day:3,name:"Хімія",room:"Каб. 209",note:"",start:"09:25",end:"10:10",color:"#ff375f"},{day:3,name:"Англійська мова",room:"Каб. 108",note:"Writing task",start:"10:25",end:"11:10",color:"#0a84ff"},{day:4,name:"Фізика",room:"Каб. 401",note:"",start:"08:30",end:"09:15",color:"#ff9f0a"},{day:4,name:"Українська мова",room:"Каб. 204",note:"Твір",start:"09:25",end:"10:10",color:"#0a84ff"},{day:5,name:"Біологія",room:"Каб. 207",note:"",start:"08:30",end:"09:15",color:"#30d158"},{day:5,name:"Геометрія",room:"Каб. 312",note:"Задачі",start:"09:25",end:"10:10",color:"#bf5af2"},{day:6,name:"Хімія",room:"Каб. 209",note:"",start:"09:00",end:"09:45",color:"#ff375f"}];return s.map(l=>({id:uid(),...l}))}
-const THEMES={
-glass:{bgColor:"#0a84ff",bgImage:null,tint:35,textColor:"#ffffff",fontSize:16,radius:28,wallpaper:true,lightMode:false,zoom:100,posX:50,posY:50,accent:"#0a84ff",timerStyle:"standard"},
-dark:{bgColor:"#1c1c1e",bgImage:null,tint:25,textColor:"#ffffff",fontSize:16,radius:22,wallpaper:false,lightMode:false,zoom:100,posX:50,posY:50,accent:"#0a84ff",timerStyle:"standard"},
-light:{bgColor:"#f2f2f7",bgImage:null,tint:0,textColor:"#1c1c1e",fontSize:16,radius:24,wallpaper:false,lightMode:true,zoom:100,posX:50,posY:50,accent:"#0a84ff",timerStyle:"standard"},
-cyber:{bgColor:"#8338ec",bgImage:null,tint:45,textColor:"#ffffff",fontSize:17,radius:28,wallpaper:true,lightMode:false,zoom:100,posX:50,posY:50,accent:"#bf5af2",timerStyle:"mono"},
-titan:{bgColor:"#18181b",bgImage:null,tint:20,textColor:"#ffffff",fontSize:16,radius:24,wallpaper:false,lightMode:false,zoom:100,posX:50,posY:50,accent:"#a1a1aa",timerStyle:"standard",borderGlow:true},
-aurora:{bgColor:"#064e3b",bgImage:null,tint:25,textColor:"#ffffff",fontSize:16,radius:28,wallpaper:true,lightMode:false,zoom:100,posX:50,posY:50,accent:"#34d399",timerStyle:"standard"},
-sunset:{bgColor:"#4c1d95",bgImage:null,tint:35,textColor:"#ffffff",fontSize:16,radius:28,wallpaper:true,lightMode:false,zoom:100,posX:50,posY:50,accent:"#fb923c",timerStyle:"standard"},
-cream:{bgColor:"#f5f5f4",bgImage:null,tint:0,textColor:"#1c1917",fontSize:16,radius:24,wallpaper:false,lightMode:true,zoom:100,posX:50,posY:50,accent:"#78716c",timerStyle:"standard"}
 };
-const DEFAULT_SETTINGS={...THEMES.glass,theme:"glass",demoMode:false,timerWeight:800};
-const DEFAULT_NOTIF={enabled:false,before:2,sent:{}};
-let state={lessons:Store.get(KEYS.lessons,[]),settings:{...DEFAULT_SETTINGS,...Store.get(KEYS.settings,{})},notif:{...DEFAULT_NOTIF,...Store.get(KEYS.notif,{})},selectedDay:new Date().getDay(),editingId:null,actionLessonId:null,isCropping:false,editingColor:LESSON_COLORS[0]};
-const saveLessons=()=>Store.set(KEYS.lessons,state.lessons),saveSettings=()=>Store.set(KEYS.settings,state.settings),saveNotif=()=>Store.set(KEYS.notif,state.notif);
-let toastTimer=null;
-function showToast(m,d=2200){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),d)}
-function renderDate(){const n=new Date();$("#todayDate").textContent=cap(n.toLocaleDateString("uk-UA",{weekday:"long",day:"numeric",month:"long"}))}
-function renderDaysNav(){const nav=$("#daysNav"),today=new Date().getDay();nav.innerHTML="";[1,2,3,4,5,6,0].forEach(d=>{const b=document.createElement("button");b.className="day-chip";if(d===state.selectedDay)b.classList.add("active");if(d===today)b.classList.add("today");const h=state.lessons.some(l=>l.day===d);b.innerHTML=`<span>${DAYS[d]}</span>${h?'<span class="lesson-indicator"></span>':""}<span class="today-dot"></span>`;b.addEventListener("click",()=>{if(d===state.selectedDay)return;const o=[1,2,3,4,5,6,0],ci=o.indexOf(state.selectedDay),ti=o.indexOf(d);switchDayWithAnimation(d,ti>ci?"left":"right")});nav.appendChild(b)})}
-let isAnimating=false;
-function switchDayWithAnimation(nd,dir){if(isAnimating)return;if(nd===state.selectedDay)return;isAnimating=true;const l=$("#lessonsList");l.classList.remove("slide-in-left","slide-in-right");l.classList.add(dir==="left"?"slide-out-left":"slide-out-right");setTimeout(()=>{state.selectedDay=nd;renderDaysNav();renderLessons();l.classList.remove("slide-out-left","slide-out-right");void l.offsetWidth;l.classList.add(dir==="left"?"slide-in-right":"slide-in-left");if(navigator.vibrate){try{navigator.vibrate(10)}catch(e){}}setTimeout(()=>{l.classList.remove("slide-in-left","slide-in-right");isAnimating=false},340)},200)}
-function getNextDay(cd,step){const o=[1,2,3,4,5,6,0],i=o.indexOf(cd);if(i===-1)return cd;return o[(i+step+7)%7]}
-const SWIPE={MIN_H:50,MAX_V:40,MAX_T:800};
-let swipeState=null;
-function setupDaySwipe(){const a=$("#lessonsSwipeArea");if(!a)return;
-const start=e=>{if($("#settingsModal").classList.contains("open"))return;if($("#lessonModal").classList.contains("open"))return;if($("#actionSheet").classList.contains("open"))return;if(isAnimating)return;const t=e.touches?e.touches[0]:e;if(!t)return;swipeState={startX:t.clientX,startY:t.clientY,startTime:Date.now(),active:true,directionLocked:null}};
-const move=e=>{if(!swipeState||!swipeState.active)return;const t=e.touches?e.touches[0]:e;if(!t)return;const dx=t.clientX-swipeState.startX,dy=t.clientY-swipeState.startY;if(!swipeState.directionLocked&&(Math.abs(dx)>8||Math.abs(dy)>8)){swipeState.directionLocked=Math.abs(dx)>Math.abs(dy)?"horizontal":"vertical"}if(swipeState.directionLocked==="vertical"){swipeState.active=false;return}if(swipeState.directionLocked==="horizontal"&&e.cancelable)e.preventDefault()};
-const end=e=>{if(!swipeState||!swipeState.active){swipeState=null;return}const ch=e.changedTouches?e.changedTouches[0]:e;if(!ch){swipeState=null;return}const dx=ch.clientX-swipeState.startX,dy=ch.clientY-swipeState.startY,dur=Date.now()-swipeState.startTime,dl=swipeState.directionLocked;swipeState=null;if(dl!=="horizontal")return;if(dur>SWIPE.MAX_T)return;if(Math.abs(dx)<SWIPE.MIN_H)return;if(Math.abs(dy)>SWIPE.MAX_V)return;if(dx<0)switchDayWithAnimation(getNextDay(state.selectedDay,1),"left");else switchDayWithAnimation(getNextDay(state.selectedDay,-1),"right")};
-a.addEventListener("touchstart",start,{passive:true});a.addEventListener("touchmove",move,{passive:false});a.addEventListener("touchend",end,{passive:true});a.addEventListener("touchcancel",()=>{swipeState=null},{passive:true});
-let mDown=false,mStart=null;
-a.addEventListener("mousedown",e=>{if($("#settingsModal").classList.contains("open"))return;if($("#lessonModal").classList.contains("open"))return;if(isAnimating)return;mDown=true;mStart={x:e.clientX,y:e.clientY,time:Date.now()}});
-a.addEventListener("mouseup",e=>{if(!mDown||!mStart){mDown=false;mStart=null;return}const dx=e.clientX-mStart.x,dy=e.clientY-mStart.y,dur=Date.now()-mStart.time;mDown=false;mStart=null;if(dur>SWIPE.MAX_T)return;if(Math.abs(dx)<SWIPE.MIN_H)return;if(Math.abs(dy)>SWIPE.MAX_V)return;if(dx<0)switchDayWithAnimation(getNextDay(state.selectedDay,1),"left");else switchDayWithAnimation(getNextDay(state.selectedDay,-1),"right")})}
-function renderLessons(){const list=$("#lessonsList"),items=state.lessons.filter(l=>l.day===state.selectedDay).sort((a,b)=>timeToMin(a.start)-timeToMin(b.start));list.innerHTML="";if(items.length===0){list.innerHTML=`<div class="empty-state"><div class="empty-state-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div><div class="empty-state-title">Уроків ще немає</div><div class="empty-state-text">Натисніть «+», щоб додати перший урок</div></div>`;return}const now=new Date(),nowMin=now.getHours()*60+now.getMinutes()+now.getSeconds()/60,cd=now.getDay(),isToday=state.selectedDay===cd;let nid=null;if(isToday){const nx=items.find(l=>timeToMin(l.start)>nowMin);if(nx)nid=nx.id}items.forEach((lesson,idx)=>{const el=document.createElement("div");el.className="lesson-item";const s=timeToMin(lesson.start),e=timeToMin(lesson.end),isCur=isToday&&nowMin>=s&&nowMin<e,isNx=lesson.id===nid;if(isCur)el.classList.add("current");if(isNx)el.classList.add("next-up");el.style.setProperty("--accent-color",lesson.color||LESSON_COLORS[idx%LESSON_COLORS.length]);let sb="";if(isCur)sb=`<div class="lesson-status"><span class="dot"></span>Зараз</div>`;else if(isNx)sb=`<div class="lesson-status"><span class="dot"></span>Далі</div>`;el.innerHTML=`<div class="lesson-accent"></div><div class="lesson-body"><div class="lesson-time"><span class="start">${lesson.start}</span><span class="end">${lesson.end}</span></div><div class="lesson-divider"></div><div class="lesson-info"><div class="lesson-name">${esc(lesson.name)}</div>${lesson.room?`<div class="lesson-room">${esc(lesson.room)}</div>`:""}${lesson.note?`<div class="lesson-note">📝 ${esc(lesson.note)}</div>`:""}${sb}</div><svg class="lesson-chevron" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div>`;el.addEventListener("click",()=>openActionSheet(lesson));list.appendChild(el)})}
-function openActionSheet(l){state.actionLessonId=l.id;$("#actionSheetTitle").textContent=l.name;$("#actionSheet").classList.add("open")}
-function closeActionSheet(){$("#actionSheet").classList.remove("open");state.actionLessonId=null}
-function updateWidget(){const now=new Date(),rd=now.getDay(),rm=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;$("#widgetClock").textContent=`${pad(now.getHours())}:${pad(now.getMinutes())}`;
-const badge=$("#widgetBadge"),badgeText=$("#widgetBadgeText"),title=$("#widgetTitle"),sub=$("#widgetSub"),timeEl=$("#widgetTime"),labelEl=$("#widgetLabel"),bottom=$("#widgetBottom"),progressTrack=$("#progressTrack"),progress=$("#progressFill"),nextBox=$("#widgetNext"),nextName=$("#widgetNextName"),nextTime=$("#widgetNextTime");
-badge.classList.remove("live");bottom.classList.add("hidden");progressTrack.classList.add("hidden");nextBox.style.display="none";
-if(state.settings.demoMode){const ds=10*60,de=10*60+45,dt=de-ds,cy=30,el=(Math.floor(now.getTime()/1000)%cy)/cy*dt,fm=ds+el,rem=de-fm,pct=(el/dt)*100;badge.classList.add("live");badgeText.textContent="Демо";title.textContent="Демо-урок";sub.textContent="Демонстрація таймера";timeEl.textContent=fmt(rem);labelEl.textContent="до кінця";bottom.classList.remove("hidden");progressTrack.classList.remove("hidden");progress.style.width=pct+"%";nextBox.style.display="flex";nextName.textContent="Наступний предмет";nextTime.textContent="11:00";return}
-const tl=state.lessons.filter(l=>l.day===rd).sort((a,b)=>timeToMin(a.start)-timeToMin(b.start));
-let cur=null;for(const l of tl){const s=timeToMin(l.start),e=timeToMin(l.end);if(rm>=s&&rm<e){cur={lesson:l,start:s,end:e};break}}
-if(cur){const rem=cur.end-rm,tot=cur.end-cur.start,pct=Math.min(100,Math.max(0,((rm-cur.start)/tot)*100));badge.classList.add("live");badgeText.textContent="Зараз урок";title.textContent=cur.lesson.name;sub.textContent=cur.lesson.room||"";timeEl.textContent=fmt(rem);labelEl.textContent="до кінця";bottom.classList.remove("hidden");progressTrack.classList.remove("hidden");progress.style.width=pct+"%";const nx=tl.find(l=>timeToMin(l.start)>=cur.end);if(nx){nextBox.style.display="flex";nextName.textContent=nx.name;nextTime.textContent=nx.start}return}
-const nx=tl.find(l=>timeToMin(l.start)>rm);
-if(nx){const sm=timeToMin(nx.start),rem=sm-rm,pe=findPrevEnd(tl,rm),ss=pe!==null?pe:Math.max(0,sm-45),tot=Math.max(sm-ss,1),pct=Math.min(100,Math.max(0,((rm-ss)/tot)*100));badgeText.textContent="Перерва";title.textContent=nx.name;sub.textContent=(nx.room?nx.room+" • ":"")+"Початок о "+nx.start;timeEl.textContent=fmt(rem);labelEl.textContent="до початку";bottom.classList.remove("hidden");progressTrack.classList.remove("hidden");progress.style.width=pct+"%";const af=tl.find(l=>timeToMin(l.start)>sm);if(af){nextBox.style.display="flex";nextName.textContent=af.name;nextTime.textContent=af.start}return}
-const up=getNextLessonFrom(rd);
-if(up){badgeText.textContent="Вільно";title.textContent=up.lesson.name;sub.textContent=up.lesson.room?`${up.lesson.room} • ${up.dayLabel}`:up.dayLabel;return}
-badgeText.textContent="Порожньо";title.textContent="Розклад порожній";sub.textContent="Додайте перший урок"}
-function findPrevEnd(l,cm){let r=null;for(const x of l){const e=timeToMin(x.end);if(e<=cm)r=e;else break}return r}
-function getNextLessonFrom(cd){for(let o=1;o<=7;o++){const d=(cd+o)%7,list=state.lessons.filter(l=>l.day===d).sort((a,b)=>timeToMin(a.start)-timeToMin(b.start));if(list.length>0){const dl=o===1?"Завтра":DAYS_FULL[d],ds=o===1?"Завтра":DAYS[d];return{lesson:list[0],dayLabel:dl,dayShort:ds}}}return null}
-function fmt(m){if(m<=0)return"00:00";const ts=Math.floor(m*60),h=Math.floor(ts/3600),mm=Math.floor((ts%3600)/60),s=ts%60;if(h>0)return`${pad(h)}:${pad(mm)}:${pad(s)}`;return`${pad(mm)}:${pad(s)}`}
-function checkNotifications(){if(!state.notif.enabled)return;if(!("Notification"in window))return;if(Notification.permission!=="granted")return;const now=new Date(),cd=now.getDay(),cm=now.getHours()*60+now.getMinutes()+now.getSeconds()/60,tk=now.toISOString().slice(0,10),b=state.notif.before;state.lessons.filter(l=>l.day===cd).forEach(l=>{const sm=timeToMin(l.start),diff=sm-cm;if(diff>0&&diff<=b&&diff>b-.25){const key=`${l.id}_${tk}`;if(state.notif.sent[key])return;state.notif.sent[key]=true;saveNotif();fireNotif(l)}})}
-function fireNotif(l){try{const n=new Notification("Скоро урок",{body:`${l.name}${l.room?" • "+l.room:""} о ${l.start}`,tag:"lesson-"+l.id});setTimeout(()=>n.close(),10000);n.onclick=()=>{window.focus();n.close()}}catch(e){}playSound()}
-let audioCtx=null;
-function ensureAudio(){if(!audioCtx){try{audioCtx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume();return audioCtx}
-function playSound(){const ctx=ensureAudio();if(!ctx)return;const now=ctx.currentTime;[{f:880,t:0,d:.18},{f:1174,t:.2,d:.28},{f:1568,t:.42,d:.22}].forEach(({f,t,d})=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0,now+t);g.gain.linearRampToValueAtTime(.25,now+t+.02);g.gain.exponentialRampToValueAtTime(.001,now+t+d);o.connect(g);g.connect(ctx.destination);o.start(now+t);o.stop(now+t+d+.05)})}
-function computePhotoSize(img,cont,zoom){if(!img||!cont)return{width:0,height:0};const nw=img.naturalWidth||1,nh=img.naturalHeight||1,cw=cont.clientWidth||1,ch=cont.clientHeight||1,cs=Math.max(cw/nw,ch/nh),fs=cs*(zoom/100);return{width:nw*fs,height:nh*fs}}
-function applyPhotoTransform(img,cont){if(!img||!cont||!state.settings.bgImage)return;const s=state.settings,{width,height}=computePhotoSize(img,cont,s.zoom),cw=cont.clientWidth||1,ch=cont.clientHeight||1,ex=Math.max(0,width-cw),ey=Math.max(0,height-ch),px=s.posX/100,py=s.posY/100,ox=(.5-px)*ex,oy=(.5-py)*ey;img.style.width=width+"px";img.style.height=height+"px";img.style.transform=`translate(-50%,-50%) translate(${ox}px,${oy}px)`}
-function updateCropMiniPreview(){const w=$("#cropMiniPreview"),i=$("#cropMiniPhoto");if(!state.settings.bgImage){w.classList.remove("visible");return}w.classList.add("visible");if(i.src!==state.settings.bgImage)i.src=state.settings.bgImage;const a=()=>applyPhotoTransform(i,w);if(i.complete&&i.naturalWidth>0)a();else i.onload=a}
-function updatePhotoDisplay(){applyPhotoTransform($("#widgetPhoto"),$("#widgetPhotoWrap"));updateCropMiniPreview()}
-let dragState=null;
-function setupPhotoDragging(){const card=$("#widgetCard"),wrap=$("#widgetPhotoWrap");if(!card||!wrap)return;
-const start=e=>{if(!state.isCropping)return;if(!state.settings.bgImage)return;const p=e.touches?e.touches[0]:e;if(!p)return;const img=$("#widgetPhoto"),{width,height}=computePhotoSize(img,wrap,state.settings.zoom),cw=wrap.clientWidth||1,ch=wrap.clientHeight||1,ex=Math.max(0,width-cw),ey=Math.max(0,height-ch);dragState={startX:p.clientX,startY:p.clientY,startPosX:state.settings.posX,startPosY:state.settings.posY,extraX:ex,extraY:ey};if(e.cancelable)e.preventDefault()};
-const move=e=>{if(!dragState)return;const p=e.touches?e.touches[0]:e;if(!p)return;const dx=p.clientX-dragState.startX,dy=p.clientY-dragState.startY,dpx=dragState.extraX>0?(dx/dragState.extraX)*100:0,dpy=dragState.extraY>0?(dy/dragState.extraY)*100:0;state.settings.posX=clamp(dragState.startPosX+dpx,0,100);state.settings.posY=clamp(dragState.startPosY+dpy,0,100);applyPhotoTransform($("#widgetPhoto"),wrap);updateCropMiniPreview();syncCropSliders();if(e.cancelable)e.preventDefault()};
-const end=()=>{if(!dragState)return;dragState=null;saveSettings()};
-card.addEventListener("touchstart",start,{passive:false});card.addEventListener("touchmove",move,{passive:false});card.addEventListener("touchend",end);card.addEventListener("touchcancel",end);
-card.addEventListener("mousedown",start);document.addEventListener("mousemove",move);document.addEventListener("mouseup",end)}
-function syncCropSliders(){$("#zoomRange").value=state.settings.zoom;$("#zoomVal").textContent=state.settings.zoom+"%";$("#posXRange").value=Math.round(state.settings.posX);$("#posXVal").textContent=Math.round(state.settings.posX)+"%";$("#posYRange").value=Math.round(state.settings.posY);$("#posYVal").textContent=Math.round(state.settings.posY)+"%"}
-function applyWidgetStyle(){const s=state.settings,pw=$("#widgetPhotoWrap"),ph=$("#widgetPhoto"),g=$("#widgetGradient"),t=$("#widgetTint"),gl=$("#widgetGlass"),c=$("#widgetCard");document.documentElement.style.setProperty("--accent",s.accent);document.documentElement.style.setProperty("--timer-font",s.timerStyle==="mono"?'ui-monospace,Menlo,"SF Mono",monospace':s.timerStyle==="rounded"?'ui-rounded,-apple-system,sans-serif':'-apple-system,SF Pro Display,sans-serif');
-document.documentElement.style.setProperty("--timer-weight",String(s.timerWeight||800));
-if(s.bgImage){if(ph.src!==s.bgImage){ph.src=s.bgImage;ph.onload=()=>updatePhotoDisplay()}pw.classList.add("active");g.classList.add("hidden");gl.classList.add("disabled");gl.style.display="none"}else{pw.classList.remove("active");ph.removeAttribute("src");g.classList.remove("hidden");g.style.background=`linear-gradient(135deg,${s.bgColor},${shade(s.bgColor,-30)})`;gl.classList.remove("disabled");gl.style.display="block"}
-const tt=s.tint/100;if(!state.isCropping){t.style.background=`linear-gradient(180deg,rgba(0,0,0,${tt*.45}),rgba(0,0,0,${tt*.75}) 55%,rgba(0,0,0,${tt}))`}
-c.style.setProperty("--widget-text",s.textColor);c.style.setProperty("--widget-font",s.fontSize+"px");c.style.setProperty("--radius",s.radius+"px");
-if(s.borderGlow){c.style.outline="1px solid rgba(255,255,255,.16)";c.style.outlineOffset="-1px"}else{c.style.outline="";c.style.outlineOffset=""}
-document.body.classList.toggle("wallpaper-on",!!s.wallpaper);document.body.classList.toggle("theme-light",!!s.lightMode);
-requestAnimationFrame(updatePhotoDisplay)}
-function shade(hex,p){try{const n=parseInt(hex.replace("#",""),16);let r=(n>>16)+Math.round(2.55*p),g=((n>>8)&255)+Math.round(2.55*p),b=(n&255)+Math.round(2.55*p);r=Math.max(0,Math.min(255,r));g=Math.max(0,Math.min(255,g));b=Math.max(0,Math.min(255,b));return"#"+((r<<16)|(g<<8)|b).toString(16).padStart(6,"0")}catch{return hex}}
-function enterCroppingMode(){if(!state.settings.bgImage)return;state.isCropping=true;$("#widgetCard").classList.add("cropping")}
-function exitCroppingMode(){state.isCropping=false;$("#widgetCard").classList.remove("cropping");applyWidgetStyle();saveSettings()}
-function applyTheme(name){const th=THEMES[name];if(!th)return;state.settings={...state.settings,...th,theme:name};saveSettings();applyWidgetStyle();syncSettingsUI();showToast(`Тему «${themeName(name)}» застосовано`)}
-function themeName(n){return{glass:"Скло iOS",dark:"Глибокий темний",light:"Світлий мінімалізм",cyber:"Кіберпанк",titan:"Опівнічний титан",aurora:"Північне сяйво",sunset:"Захід сонця",cream:"Теплий крем"}[n]||n}
-function updateThemeSelection(){$$(".theme-preset").forEach(b=>b.classList.toggle("active",b.dataset.theme===state.settings.theme))}
-function renderLessonColorPicker(){const w=$("#lessonColorPicker");w.innerHTML="";LESSON_COLORS.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="lesson-color-dot";b.style.background=c;if(c===state.editingColor)b.classList.add("active");b.addEventListener("click",()=>{state.editingColor=c;renderLessonColorPicker()});w.appendChild(b)})}
-function openLessonModal(id=null){state.editingId=id;const m=$("#lessonModal"),t=$("#lessonModalTitle"),f=$("#lessonForm");if(id){const l=state.lessons.find(x=>x.id===id);if(!l)return;t.textContent="Редагувати урок";$("#lessonName").value=l.name;$("#lessonRoom").value=l.room||"";$("#lessonNote").value=l.note||"";$("#lessonStart").value=l.start;$("#lessonEnd").value=l.end;$("#lessonDay").value=l.day;state.editingColor=l.color||LESSON_COLORS[0]}else{t.textContent="Новий урок";f.reset();$("#lessonDay").value=state.selectedDay;const h=new Date().getHours();$("#lessonStart").value=`${pad(h)}:00`;$("#lessonEnd").value=`${pad((h+1)%24)}:00`;state.editingColor=LESSON_COLORS[0]}renderLessonColorPicker();m.classList.add("open")}
-function closeLessonModal(){$("#lessonModal").classList.remove("open");state.editingId=null}
-function handleLessonSubmit(e){e.preventDefault();const name=$("#lessonName").value.trim(),room=$("#lessonRoom").value.trim(),note=$("#lessonNote").value.trim(),start=$("#lessonStart").value,end=$("#lessonEnd").value,day=parseInt($("#lessonDay").value,10),color=state.editingColor;if(!name||!start||!end)return;if(timeToMin(end)<=timeToMin(start)){showToast("Час кінця має бути пізніше початку");return}
-if(state.editingId){const l=state.lessons.find(x=>x.id===state.editingId);if(l)Object.assign(l,{name,room,note,start,end,day,color});showToast("Урок оновлено")}else{state.lessons.push({id:uid(),name,room,note,start,end,day,color});showToast("Урок додано")}
-saveLessons();closeLessonModal();state.selectedDay=day;renderDaysNav();renderLessons();updateWidget()}
-function deleteLesson(id){state.lessons=state.lessons.filter(l=>l.id!==id);saveLessons();renderLessons();renderDaysNav();updateWidget();showToast("Урок видалено")}
-const PALETTE=["#0a84ff","#5e5ce6","#bf5af2","#ff375f","#ff9f0a","#ffd60a","#30d158","#32ade6","#64d2ff","#ff6482","#8e8e93","#1c1c1e"];
-function renderPalette(){const w=$("#colorPalette");w.innerHTML="";PALETTE.forEach(c=>{const s=document.createElement("button");s.type="button";s.className="color-swatch";s.style.background=c;if(c.toLowerCase()===state.settings.bgColor.toLowerCase()&&!state.settings.bgImage)s.classList.add("active");s.addEventListener("click",()=>{state.settings.bgColor=c;state.settings.bgImage=null;state.settings.theme=null;exitCroppingMode();saveSettings();renderPalette();updateBgPreview();updateThemeSelection();applyWidgetStyle()});w.appendChild(s)})}
-function renderAccentPalette(){const w=$("#accentPalette");w.innerHTML="";ACCENT_COLORS.forEach(c=>{const s=document.createElement("button");s.type="button";s.className="accent-swatch";s.style.background=c;if(c===state.settings.accent)s.classList.add("active");s.addEventListener("click",()=>{state.settings.accent=c;saveSettings();renderAccentPalette();applyWidgetStyle()});w.appendChild(s)})}
-function renderTimerStyleSelection(){$$(".timer-style-btn").forEach(b=>b.classList.toggle("active",b.dataset.style===state.settings.timerStyle))}
-function updateBgPreview(){const w=$("#bgPreview"),i=$("#bgPreviewImg");if(state.settings.bgImage){i.src=state.settings.bgImage;i.style.objectPosition=`${state.settings.posX}% ${state.settings.posY}%`;i.style.transform=`scale(${state.settings.zoom/100})`;w.classList.add("visible");$("#cropPanel").classList.add("visible")}else{w.classList.remove("visible");i.removeAttribute("src");$("#cropPanel").classList.remove("visible")}}
-function syncSettingsUI(){const s=state.settings;$("#tintRange").value=s.tint;$("#tintVal").textContent=s.tint+"%";$("#textColor").value=s.textColor;$("#fontSizeRange").value=s.fontSize;$("#fontSizeVal").textContent=s.fontSize+"px";$$("#radiusOptions .opt-btn").forEach(b=>b.classList.toggle("active",+b.dataset.radius===s.radius));$$("#weightOptions .opt-btn").forEach(b=>b.classList.toggle("active",+b.dataset.weight===(s.timerWeight||800)));$("#notifyBefore").value=String(state.notif.before);$("#wallpaperToggle").checked=!!s.wallpaper;$("#demoToggle").checked=!!s.demoMode;syncCropSliders();renderPalette();renderAccentPalette();renderTimerStyleSelection();updateBgPreview();updateNotifHint();updateThemeSelection();requestAnimationFrame(updatePhotoDisplay)}
-function openSettings(){syncSettingsUI();$("#settingsModal").classList.add("open");if(state.settings.bgImage)setTimeout(enterCroppingMode,350)}
-function closeSettings(){$("#settingsModal").classList.remove("open");exitCroppingMode()}
-function updateNotifHint(){const hint=$("#notifHint"),btn=$("#enableNotifBtn"),isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent),isSA=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;if(!("Notification"in window)){hint.textContent="Браузер не підтримує сповіщення.";btn.disabled=true;return}
-if(Notification.permission==="granted"&&state.notif.enabled){hint.innerHTML="<b>Сповіщення увімкнено.</b>";btn.textContent="Сповіщення активні";btn.disabled=true}else if(isIOS&&!isSA){hint.innerHTML="<b>iPhone:</b> «Поділитися» → «На початковий екран», потім відкрийте з іконки.";btn.disabled=false}else if(Notification.permission==="denied"){hint.innerHTML="<b>Заблоковано.</b> Дозвольте в налаштуваннях браузера.";btn.disabled=true}else{hint.textContent="Увімкніть нагадування перед уроками.";btn.disabled=false}}
-async function enableNotifications(){if(!("Notification"in window)){showToast("Не підтримується");return}try{const p=await Notification.requestPermission();if(p==="granted"){state.notif.enabled=true;saveNotif();ensureAudio();playSound();updateNotifHint();showToast("Сповіщення увімкнено")}else showToast("Дозвіл не надано")}catch(e){showToast("Помилка: "+e.message)}}
-function compressImage(url,max,q,cb){const img=new Image();img.onload=()=>{let{width,height}=img;if(width>height&&width>max){height=Math.round(height*max/width);width=max}else if(height>max){width=Math.round(width*max/height);height=max}const c=document.createElement("canvas");c.width=width;c.height=height;const x=c.getContext("2d");x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";x.drawImage(img,0,0,width,height);cb(c.toDataURL("image/jpeg",q))};img.onerror=()=>cb(url);img.src=url}
-function exportSchedule(){try{const data={lessons:state.lessons,settings:{accent:state.settings.accent,timerStyle:state.settings.timerStyle},v:1};const json=JSON.stringify(data);const b64=btoa(unescape(encodeURIComponent(json)));if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(b64).then(()=>showToast("Код скопійовано в буфер")).catch(()=>fallbackCopy(b64))}else fallbackCopy(b64)}catch(e){showToast("Помилка експорту")}}
-function fallbackCopy(text){const ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");showToast("Код скопійовано")}catch(e){showToast("Не вдалося скопіювати")}document.body.removeChild(ta)}
-function importSchedule(){const code=$("#importTextarea").value.trim();if(!code){showToast("Вставте код");return}try{const json=decodeURIComponent(escape(atob(code)));const data=JSON.parse(json);if(!data.lessons||!Array.isArray(data.lessons))throw new Error("bad format");if(state.lessons.length>0&&!confirm("Замінити поточний розклад?"))return;state.lessons=data.lessons.map(l=>({id:uid(),name:l.name||"",room:l.room||"",note:l.note||"",start:l.start,end:l.end,day:parseInt(l.day,10),color:l.color||LESSON_COLORS[0]}));if(data.settings){if(data.settings.accent)state.settings.accent=data.settings.accent;if(data.settings.timerStyle)state.settings.timerStyle=data.settings.timerStyle}saveLessons();saveSettings();renderDaysNav();renderLessons();applyWidgetStyle();syncSettingsUI();updateWidget();$("#importTextarea").value="";$("#importArea").classList.remove("visible");showToast(`Імпортовано ${state.lessons.length} уроків`)}catch(e){console.error(e);showToast("Невірний код розкладу")}}
-function bindEvents(){
-$("#addBtn").addEventListener("click",()=>openLessonModal());
-$("#cancelLessonBtn").addEventListener("click",closeLessonModal);
-$("#lessonForm").addEventListener("submit",handleLessonSubmit);
-$("#lessonModal").addEventListener("click",e=>{if(e.target.id==="lessonModal")closeLessonModal()});
-$("#actionCancel").addEventListener("click",closeActionSheet);
-$("#actionSheet").addEventListener("click",e=>{if(e.target.id==="actionSheet")closeActionSheet()});
-$("#actionEdit").addEventListener("click",()=>{const id=state.actionLessonId;closeActionSheet();if(id)openLessonModal(id)});
-$("#actionDelete").addEventListener("click",()=>{const id=state.actionLessonId;closeActionSheet();if(id&&confirm("Видалити?"))deleteLesson(id)});
-$("#settingsBtn").addEventListener("click",openSettings);
-$("#closeSettingsBtn").addEventListener("click",closeSettings);
-$("#settingsModal").addEventListener("click",e=>{if(e.target.id==="settingsModal")closeSettings()});
-$("#zoomRange").addEventListener("input",e=>{state.settings.zoom=+e.target.value;$("#zoomVal").textContent=state.settings.zoom+"%";updatePhotoDisplay();updateBgPreview();saveSettings()});
-$("#posYRange").addEventListener("input",e=>{state.settings.posY=+e.target.value;$("#posYVal").textContent=state.settings.posY+"%";updatePhotoDisplay();updateBgPreview();saveSettings()});
-$("#posXRange").addEventListener("input",e=>{state.settings.posX=+e.target.value;$("#posXVal").textContent=state.settings.posX+"%";updatePhotoDisplay();updateBgPreview();saveSettings()});
-$("#cropResetBtn").addEventListener("click",()=>{state.settings.zoom=100;state.settings.posX=50;state.settings.posY=50;syncCropSliders();updatePhotoDisplay();updateBgPreview();saveSettings();showToast("Скинуто")});
-$("#tintRange").addEventListener("input",e=>{state.settings.tint=+e.target.value;$("#tintVal").textContent=state.settings.tint+"%";saveSettings();applyWidgetStyle()});
-$("#textColor").addEventListener("input",e=>{state.settings.textColor=e.target.value;state.settings.theme=null;saveSettings();updateThemeSelection();applyWidgetStyle()});
-$("#fontSizeRange").addEventListener("input",e=>{state.settings.fontSize=+e.target.value;$("#fontSizeVal").textContent=state.settings.fontSize+"px";saveSettings();applyWidgetStyle()});
-$$("#radiusOptions .opt-btn").forEach(b=>b.addEventListener("click",()=>{state.settings.radius=+b.dataset.radius;saveSettings();applyWidgetStyle();syncSettingsUI()}));
-$$("#weightOptions .opt-btn").forEach(b=>b.addEventListener("click",()=>{state.settings.timerWeight=+b.dataset.weight;saveSettings();applyWidgetStyle();syncSettingsUI()}));
-$("#bgImageInput").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;if(file.size>12*1024*1024){showToast("Макс. 12 МБ");return}const r=new FileReader();r.onload=ev=>{compressImage(ev.target.result,2000,.92,url=>{state.settings.bgImage=url;state.settings.theme=null;state.settings.zoom=100;state.settings.posX=50;state.settings.posY=50;saveSettings();applyWidgetStyle();syncCropSliders();updateBgPreview();renderPalette();updateThemeSelection();setTimeout(enterCroppingMode,100);showToast("Фото додано")})};r.readAsDataURL(file)});
-$("#clearBgImageBtn").addEventListener("click",()=>{state.settings.bgImage=null;exitCroppingMode();saveSettings();applyWidgetStyle();updateBgPreview();renderPalette();showToast("Фото прибрано")});
-$("#wallpaperToggle").addEventListener("change",e=>{state.settings.wallpaper=e.target.checked;saveSettings();applyWidgetStyle()});
-$("#demoToggle").addEventListener("change",e=>{state.settings.demoMode=e.target.checked;saveSettings();updateWidget();showToast(e.target.checked?"Демо увімкнено":"Демо вимкнено")});
-$$(".theme-preset").forEach(b=>b.addEventListener("click",()=>applyTheme(b.dataset.theme)));
-$$(".timer-style-btn").forEach(b=>b.addEventListener("click",()=>{state.settings.timerStyle=b.dataset.style;saveSettings();renderTimerStyleSelection();applyWidgetStyle()}));
-$("#resetSettingsBtn").addEventListener("click",()=>{if(!confirm("Скинути всі налаштування дизайну?"))return;const dm=state.settings.demoMode;state.settings={...DEFAULT_SETTINGS,demoMode:dm};saveSettings();applyWidgetStyle();syncSettingsUI();showToast("Дизайн скинуто")});
-$("#fillSampleBtn").addEventListener("click",()=>{if(state.lessons.length>0&&!confirm("Додати приклади до існуючого?"))return;state.lessons=state.lessons.concat(getSampleLessons());saveLessons();renderDaysNav();renderLessons();updateWidget();showToast("Приклади додано")});
-$("#ocrImageInput").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;if(file.size>15*1024*1024){showToast("Макс. 15 МБ");e.target.value="";return}runOCR(file).finally(()=>{e.target.value=""})});
-$("#clearAllLessonsBtn").addEventListener("click",()=>{if(!confirm("Ви впевнені?"))return;state.lessons=[];saveLessons();renderDaysNav();renderLessons();updateWidget();showToast("Розклад очищено")});
-$("#enableNotifBtn").addEventListener("click",enableNotifications);
-$("#testNotifBtn").addEventListener("click",()=>{ensureAudio();playSound();if("Notification"in window&&Notification.permission==="granted"){const f=state.lessons[0];fireNotif(f||{id:"t",name:"Тест",room:"Перевірка",start:"12:00"})}else showToast("Звук відтворено")});
-$("#notifyBefore").addEventListener("change",e=>{state.notif.before=+e.target.value;saveNotif()});
-$("#exportBtn").addEventListener("click",exportSchedule);
-$("#importToggleBtn").addEventListener("click",()=>{$("#importArea").classList.toggle("visible")});
-$("#importConfirmBtn").addEventListener("click",importSchedule);
-setupPhotoDragging();setupDaySwipe();
-let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(updatePhotoDisplay,150)})}
-function init(){renderDate();renderDaysNav();renderLessons();applyWidgetStyle();bindEvents();updateWidget();setInterval(updateWidget,1000);setInterval(checkNotifications,1000);setInterval(renderDate,60000);setInterval(renderLessons,30000);document.addEventListener("touchstart",ensureAudio,{once:true});document.addEventListener("click",ensureAudio,{once:true})}
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+const THEMES={
+  cosmos:{c1:'rgba(37,99,235,.55)',c2:'rgba(147,51,234,.45)',c3:'rgba(14,165,233,.2)',r1:'#38bdf8',r2:'#3b82f6',r3:'#c084fc'},
+  emerald:{c1:'rgba(16,185,129,.55)',c2:'rgba(6,182,212,.45)',c3:'rgba(34,197,94,.2)',r1:'#34d399',r2:'#10b981',r3:'#06b6d4'},
+  sunset:{c1:'rgba(236,72,153,.55)',c2:'rgba(249,115,22,.5)',c3:'rgba(251,191,36,.25)',r1:'#f472b6',r2:'#fb7185',r3:'#fbbf24'},
+  gold:{c1:'rgba(245,158,11,.5)',c2:'rgba(180,83,9,.45)',c3:'rgba(251,191,36,.25)',r1:'#fbbf24',r2:'#f59e0b',r3:'#f97316'},
+  ice:{c1:'rgba(14,165,233,.55)',c2:'rgba(56,189,248,.45)',c3:'rgba(186,230,253,.25)',r1:'#e0f2fe',r2:'#38bdf8',r3:'#0ea5e9'}
+};
+const LS_KEY='timeflow_schedule_v4';
+const LS_LANG='timeflow_lang_v1';
+const LS_THEME='timeflow_theme_v1';
+const LS_PHOTO='timeflow_photo_v1';
+const LS_DARKEN='timeflow_darken_v1';
+const LS_REACTION='timeflow_reaction_v1';
+const LS_TTT='timeflow_ttt_v1';
+const LS_WIDGET='timeflow_widget_v1';
+let schedule=load();
+let currentDay=(new Date().getDay()+6)%6;
+let firstStart=schedule._firstStart||'08:30';
+let demo=false,demoStart=0,demoDuration=0;
+let lang=loadLang();
+let currentTheme=loadTheme();
+let userPhoto=loadPhoto();
+let darken=loadDarken();
+let reactionBest=loadReactionBest();
+let reactionLast=null;
+let tttWins=0,tttLosses=0,tttDraws=0;
+let tttBoard=Array(9).fill(null),tttOver=false;
+let wSettings=loadWidgetSettings();
+function load(){try{const r=localStorage.getItem(LS_KEY);if(!r)return{};const p=JSON.parse(r);return(p&&typeof p==='object')?p:{}}catch(e){return{}}}
+function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(schedule))}catch(e){}}
+function loadLang(){
+  try{const s=localStorage.getItem(LS_LANG);if(s&&I18N[s])return s}catch(e){}
+  const n=(navigator.language||'uk').toLowerCase();
+  if(n.startsWith('ru'))return 'ru';
+  if(n.startsWith('en'))return 'en';
+  return 'uk';
+}
+function saveLang(){try{localStorage.setItem(LS_LANG,lang)}catch(e){}}
+function loadTheme(){try{const s=localStorage.getItem(LS_THEME);if(s&&THEMES[s])return s}catch(e){}return 'cosmos'}
+function saveTheme(){try{localStorage.setItem(LS_THEME,currentTheme)}catch(e){}}
+function loadPhoto(){try{return localStorage.getItem(LS_PHOTO)||null}catch(e){return null}}
+function savePhoto(){try{if(userPhoto)localStorage.setItem(LS_PHOTO,userPhoto);else localStorage.removeItem(LS_PHOTO)}catch(e){}}
+function loadDarken(){try{const v=parseInt(localStorage.getItem(LS_DARKEN)||'0');return isNaN(v)?0:v}catch(e){return 0}}
+function saveDarken(){try{localStorage.setItem(LS_DARKEN,String(darken))}catch(e){}}
+function loadReactionBest(){try{const v=parseInt(localStorage.getItem(LS_REACTION)||'0');return isNaN(v)?0:v}catch(e){return 0}}
+function saveReactionBest(){try{localStorage.setItem(LS_REACTION,String(reactionBest))}catch(e){}}
+function loadTtt(){try{const s=JSON.parse(localStorage.getItem(LS_TTT)||'{}');return{w:s.w||0,l:s.l||0,d:s.d||0}}catch(e){return{w:0,l:0,d:0}}}
+function saveTtt(){try{localStorage.setItem(LS_TTT,JSON.stringify({w:tttWins,l:tttLosses,d:tttDraws}))}catch(e){}}
+function loadWidgetSettings(){
+  try{
+    const raw=localStorage.getItem(LS_WIDGET);
+    const def={size:'medium',style:'classic',color:'#8b5cf6',opacity:100};
+    if(!raw)return def;
+    const p=JSON.parse(raw);
+    return {...def,...p};
+  }catch(e){return{size:'medium',style:'classic',color:'#8b5cf6',opacity:100}}
+}
+function saveWidgetSettings(){try{localStorage.setItem(LS_WIDGET,JSON.stringify(wSettings))}catch(e){}}
+(function(){const s=loadTtt();tttWins=s.w;tttLosses=s.l;tttDraws=s.d})();
+function t(key){return (I18N[lang]&&I18N[lang][key])||I18N.uk[key]||key}
+function tpl(key,obj){let s=t(key);for(const k in obj)s=s.replace(new RegExp('\\{'+k+'\\}','g'),obj[k]);return s}
+function pad(n){return String(n).padStart(2,'0')}
+function dayList(d){return Array.isArray(schedule[d])?schedule[d]:[]}
+function toMin(t){const[h,m]=t.split(':').map(Number);return h*60+m}
+function fromMin(m){m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%60)}
+function durOf(l){const s=toMin(l.start),e=toMin(l.end);let d=e-s;if(d<0)d+=1440;return d}
+function dayLessons(d){return dayList(d).slice().sort((a,b)=>(a.order||0)-(b.order||0))}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function applyTheme(){
+  const th=THEMES[currentTheme]||THEMES.cosmos;
+  document.documentElement.style.setProperty('--bg-c1',th.c1);
+  document.documentElement.style.setProperty('--bg-c2',th.c2);
+  document.documentElement.style.setProperty('--bg-c3',th.c3);
+  document.getElementById('rg1').setAttribute('stop-color',th.r1);
+  document.getElementById('rg2').setAttribute('stop-color',th.r2);
+  document.getElementById('rg3').setAttribute('stop-color',th.r3);
+}
+function applyPhoto(){
+  document.getElementById('photoLayer').style.backgroundImage=userPhoto?`url(${userPhoto})`:'none';
+  document.getElementById('darkenLayer').style.background=`rgba(0,0,0,${darken/100})`;
+}
+function renderClock(){
+  const now=new Date();
+  document.getElementById('time').textContent=`${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  document.getElementById('date').textContent=now.toLocaleDateString(lang==='en'?'en-US':(lang==='ru'?'ru-RU':'uk-UA'),{weekday:'short',day:'numeric',month:'long'});
+}
+function setRing(frac,isBreak){
+  const c=653.45;
+  const ring=document.getElementById('ring');
+  ring.style.strokeDashoffset=c*(1-frac);
+  ring.classList.toggle('break',!!isBreak);
+}
+function computeCurrentStatus(){
+  const now=new Date();
+  const nowMin=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
+  const today=dayLessons(currentDay);
+  if(!today.length)return{type:'empty'};
+  for(let i=0;i<today.length;i++){
+    const l=today[i];
+    const s=toMin(l.start);let e=toMin(l.end);if(e<s)e+=1440;
+    let nm=nowMin;if(nm<s&&e>1440)nm+=1440;
+    if(nm>=s&&nm<e){
+      const remain=(e-nm);
+      return{type:'active',lesson:l,remainMin:Math.round(remain),frac:1-((e-nm)/(e-s)),next:today[i+1]||null,idx:i+1,total:today.length};
+    }
+  }
+  let nextLesson=null,nextIdx=-1;
+  for(let i=0;i<today.length;i++){
+    const s=toMin(today[i].start);
+    if(nowMin<s){nextLesson=today[i];nextIdx=i;break}
+  }
+  if(nextLesson){
+    const s=toMin(nextLesson.start);
+    const remain=Math.max(0,s-nowMin);
+    let prevEnd=nextIdx>0?toMin(today[nextIdx-1].end):Math.max(0,s-10);
+    let bDur=Math.max(1,s-prevEnd);
+    let bElapsed=Math.max(0,nowMin-prevEnd);
+    return{type:'break',next:nextLesson,remainMin:Math.round(remain),frac:Math.min(1,bElapsed/bDur),idx:nextIdx+1,total:today.length};
+  }
+  return{type:'done',total:today.length};
+}
+function updateTimer(){
+  const statusEl=document.getElementById('status');
+  const countEl=document.getElementById('count');
+  const subjEl=document.getElementById('subject');
+  if(demo){
+    const elapsed=(Date.now()-demoStart)/1000;
+    const remain=Math.max(0,demoDuration-elapsed);
+    const frac=remain/demoDuration;
+    setRing(frac,false);
+    const mm=Math.floor(remain/60),ss=Math.floor(remain%60);
+    countEl.textContent=`${pad(mm)}:${pad(ss)}`;
+    statusEl.textContent=t('status_active');
+    statusEl.className='timer-badge';
+    subjEl.textContent=t('subject_demo');
+    if(remain<=0){demo=false;document.getElementById('demoSwitch').classList.remove('on')}
+    renderDayProgress();
+    return;
+  }
+  const st=computeCurrentStatus();
+  const today=dayLessons(currentDay);
+  if(st.type==='empty'){
+    setRing(0,false);
+    statusEl.textContent=t('status_idle');
+    statusEl.className='timer-badge idle';
+    countEl.textContent='--:--';
+    subjEl.textContent=t('subject_empty');
+    renderNext(null);renderDayProgress();return;
+  }
+  if(st.type==='active'){
+    setRing(st.frac,false);
+    const remainSec=st.remainMin*60;
+    const mm=Math.floor(remainSec/60),ss=remainSec%60;
+    countEl.textContent=`${pad(mm)}:${pad(ss)}`;
+    statusEl.textContent=t('status_active');
+    statusEl.className='timer-badge';
+    subjEl.textContent=st.lesson.name+(st.lesson.room?t('subject_room_suffix')+st.lesson.room:'');
+    renderNext(st.next?{lesson:st.next}:null);
+  }else if(st.type==='break'){
+    setRing(st.frac,true);
+    const remainSec=st.remainMin*60;
+    const mm=Math.floor(remainSec/60),ss=remainSec%60;
+    countEl.textContent=`${pad(mm)}:${pad(ss)}`;
+    statusEl.textContent=t('status_break');
+    statusEl.className='timer-badge break';
+    subjEl.textContent=t('subject_next_prefix')+st.next.name;
+    renderNext({lesson:st.next});
+  }else{
+    setRing(1,false);
+    countEl.textContent='00:00';
+    statusEl.textContent=t('status_done');
+    statusEl.className='timer-badge idle';
+    subjEl.textContent=t('next_empty_today');
+    renderNext(null);
+  }
+  renderDayProgress();
+}
+function renderNext(next){
+  const box=document.getElementById('nextContent');
+  if(!next){
+    const today=dayLessons(currentDay);
+    const hasAny=Object.values(schedule).some(a=>Array.isArray(a)&&a.length);
+    if(today.length)box.innerHTML=`<div class="empty">${t('next_empty_today')}</div>`;
+    else box.innerHTML=`<div class="empty">${t('next_empty')}</div>`;
+    return;
+  }
+  const l=next.lesson;
+  box.innerHTML=`<div class="next-item">
+    <div><div class="name">${escapeHtml(l.name)}</div>
+    <div class="meta">${l.start}–${l.end}${l.room?' · '+escapeHtml(l.room):''}</div></div>
+    <div class="time">${l.start}</div>
+  </div>`;
+}
+function renderDayProgress(){
+  const today=dayLessons(currentDay);
+  const txt=document.getElementById('dayProgressText');
+  const fill=document.getElementById('dayProgressFill');
+  if(!today.length){txt.innerHTML=t('progress_none');fill.style.width='0%';return}
+  const now=new Date();
+  const nowMin=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
+  const firstStartMin=toMin(today[0].start);
+  let lastEnd=toMin(today[today.length-1].end);
+  if(lastEnd<firstStartMin)lastEnd+=1440;
+  let currentIdx=0;
+  for(let i=0;i<today.length;i++){if(nowMin>=toMin(today[i].start))currentIdx=i+1}
+  let displayIdx=currentIdx;
+  if(currentIdx>0&&currentIdx<today.length){
+    const prev=today[currentIdx-1];
+    let pe=toMin(prev.end);if(pe<toMin(prev.start))pe+=1440;
+    if(nowMin>=pe)displayIdx=currentIdx+1;
+  }
+  if(displayIdx===0)displayIdx=1;
+  if(displayIdx>today.length)displayIdx=today.length;
+  txt.innerHTML=tpl('progress_tpl',{i:displayIdx,n:today.length,t:fromMin(lastEnd)});
+  let pct;
+  if(nowMin<firstStartMin)pct=0;
+  else if(nowMin>=lastEnd)pct=100;
+  else pct=((nowMin-firstStartMin)/(lastEnd-firstStartMin))*100;
+  fill.style.width=Math.max(0,Math.min(100,pct))+'%';
+}
+function renderDays(){
+  const el=document.getElementById('days');
+  el.innerHTML='';
+  const days=t('days');
+  days.forEach((d,i)=>{
+    const cnt=dayList(i).length;
+    const b=document.createElement('button');
+    b.className='day-btn'+(i===currentDay?' active':'');
+    b.innerHTML=`<span class="d-name">${d}</span><span class="d-cnt">${tpl('day_cnt',{n:cnt})}</span>`;
+    b.onclick=()=>{currentDay=i;renderDays();renderAllSchedule();updateTimer()};
+    el.appendChild(b);
+  });
+}
+function renderAutoBlock(){
+  document.getElementById('firstStart').value=firstStart;
+  const list=dayLessons(currentDay);
+  document.getElementById('cntVal').textContent=list.length;
+  let endText='--:--';
+  if(list.length)endText=list[list.length-1].end;else endText=firstStart;
+  document.getElementById('autoEnd').innerHTML=tpl('auto_end_tpl',{t:endText});
+}
+function renderLessons(){
+  const el=document.getElementById('lessons');
+  const list=dayLessons(currentDay);
+  if(!list.length){
+    el.innerHTML=`<div class="glass lesson-card"><div class="empty">${t('lesson_empty')}</div></div>`;
+    return;
+  }
+  el.innerHTML='';
+  list.forEach((l,idx)=>{
+    const dur=durOf(l);
+    const br=l.breakAfter!=null?l.breakAfter:10;
+    const isLast=idx===list.length-1;
+    const c=document.createElement('div');
+    c.className='glass lesson-card';
+    c.innerHTML=`<div class="lesson-head">
+      <div class="lesson-num">${idx+1}</div>
+      <div class="lesson-info">
+        <div class="title">${escapeHtml(l.name)}</div>
+        <div class="meta">${l.start}–${l.end} · ${tpl('lesson_dur',{n:dur})}${l.room?' · '+escapeHtml(l.room):''}</div>
+      </div>
+      <div class="lesson-actions">
+        <button class="edit-btn">${t('lesson_edit')}</button>
+        <button class="del" title="×">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13"/></svg>
+        </button>
+      </div>
+    </div>
+    ${!isLast?`<div class="break-line">${tpl('lesson_break_after',{n:br})}</div>`:''}`;
+    c.querySelector('.edit-btn').onclick=()=>openEditModal(l.id);
+    c.querySelector('.del').onclick=()=>{
+      schedule[currentDay]=dayList(currentDay).filter(x=>x.id!==l.id);
+      renumberDay(currentDay);
+      save();renderDays();renderAllSchedule();updateTimer();
+    };
+    el.appendChild(c);
+  });
+}
+function renumberDay(d){
+  const list=dayLessons(d);
+  list.forEach((l,i)=>{l.order=i});
+  schedule[d]=list;
+}
+function renderAllSchedule(){renderAutoBlock();renderLessons()}
+function recalcTimeline(){
+  const list=dayLessons(currentDay);
+  if(!list.length)return;
+  let t0=toMin(firstStart);
+  list.forEach(l=>{
+    const dur=l.duration||45;
+    const br=l.breakAfter!=null?l.breakAfter:10;
+    l.start=fromMin(t0);l.end=fromMin(t0+dur);
+    l.duration=dur;l.breakAfter=br;
+    t0+=dur+br;
+  });
+  schedule[currentDay]=list;save();
+}
+function addLessonAuto(){
+  const list=dayLessons(currentDay);
+  let t0=toMin(firstStart);
+  list.forEach(l=>{const dur=l.duration||45,br=l.breakAfter!=null?l.breakAfter:10;t0+=dur+br});
+  const dur=45,br=10;
+  const start=fromMin(t0),end=fromMin(t0+dur);
+  if(!schedule[currentDay])schedule[currentDay]=[];
+  schedule[currentDay].push({
+    id:Date.now()+Math.random(),
+    name:t('lesson_name_default')+(list.length+1),
+    start,end,duration:dur,breakAfter:br,room:'',order:list.length
+  });
+  save();renderDays();renderAllSchedule();updateTimer();
+}
+function removeLastLesson(){
+  const list=dayLessons(currentDay);
+  if(!list.length)return;
+  const last=list[list.length-1];
+  schedule[currentDay]=dayList(currentDay).filter(x=>x.id!==last.id);
+  renumberDay(currentDay);
+  save();renderDays();renderAllSchedule();updateTimer();
+}
+let modalMode='new',editingId=null;
+function renderChips(){
+  const sc=document.getElementById('subjectChips');
+  sc.innerHTML='';
+  t('subjects').forEach(s=>{
+    const c=document.createElement('button');
+    c.type='button';c.className='chip'+(document.getElementById('fName').value===s?' sel':'');
+    c.textContent=s;
+    c.onclick=()=>{document.getElementById('fName').value=s;renderChips()};
+    sc.appendChild(c);
+  });
+}
+function renderDurChips(sel){
+  const el=document.getElementById('durChips');el.innerHTML='';
+  [45,40,35].forEach(d=>{
+    const c=document.createElement('button');
+    c.type='button';c.className='chip'+(sel===d?' sel':'');
+    c.textContent=tpl('lesson_dur',{n:d});
+    c.onclick=()=>{el.dataset.val=d;renderDurChips(d)};
+    el.appendChild(c);
+  });
+  el.dataset.val=sel;
+}
+function renderBreakChips(sel){
+  const el=document.getElementById('breakChips');el.innerHTML='';
+  [5,10,15,20].forEach(d=>{
+    const c=document.createElement('button');
+    c.type='button';c.className='chip'+(sel===d?' sel':'');
+    c.textContent=tpl('lesson_dur',{n:d});
+    c.onclick=()=>{el.dataset.val=d;renderBreakChips(d)};
+    el.appendChild(c);
+  });
+  el.dataset.val=sel;
+}
+function openEditModal(id){
+  modalMode='edit';editingId=id;
+  const l=dayList(currentDay).find(x=>x.id===id);if(!l)return;
+  document.getElementById('modalTitle').textContent=t('modal_edit');
+  document.getElementById('fName').value=l.name;
+  document.getElementById('timeFields').style.display='none';
+  document.getElementById('durFields').style.display='block';
+  renderChips();renderDurChips(l.duration||45);renderBreakChips(l.breakAfter!=null?l.breakAfter:10);
+  document.getElementById('modal').classList.add('show');
+}
+function closeModal(){document.getElementById('modal').classList.remove('show')}
+function renderThemes(){
+  const grid=document.getElementById('themeGrid');grid.innerHTML='';
+  const items=[
+    ['cosmos',t('theme_cosmos'),'linear-gradient(135deg,#38bdf8,#3b82f6,#c084fc)'],
+    ['emerald',t('theme_emerald'),'linear-gradient(135deg,#34d399,#10b981,#06b6d4)'],
+    ['sunset',t('theme_sunset'),'linear-gradient(135deg,#f472b6,#fb7185,#fbbf24)'],
+    ['gold',t('theme_gold'),'linear-gradient(135deg,#fbbf24,#f59e0b,#f97316)'],
+    ['ice',t('theme_ice'),'linear-gradient(135deg,#e0f2fe,#38bdf8,#0ea5e9)']
+  ];
+  items.forEach(([key,name,bg])=>{
+    const c=document.createElement('div');
+    c.className='theme-card glass'+(key===currentTheme?' sel':'');
+    c.innerHTML=`<div class="t-name">${name}</div><div class="t-preview" style="background:${bg}"></div>`;
+    c.onclick=()=>{currentTheme=key;saveTheme();applyTheme();renderThemes()};
+    grid.appendChild(c);
+  });
+}
+function renderReactionStats(){
+  document.getElementById('reactionBest').textContent=reactionBest?reactionBest+' ms':'—';
+  document.getElementById('reactionLast').textContent=reactionLast!=null?reactionLast+' ms':'—';
+}
+let reactionState='idle',reactionStart=0,reactionTimeout=null;
+function setReactionArea(state){
+  const a=document.getElementById('reactionArea');
+  a.className='reaction-area';reactionState=state;
+  if(state==='idle'){a.textContent=t('reaction_wait');a.classList.add('blue')}
+  else if(state==='wait'){a.textContent=t('reaction_go');a.classList.add('red')}
+  else if(state==='go'){a.textContent=t('reaction_click');a.classList.add('green')}
+}
+function setupReaction(){
+  const a=document.getElementById('reactionArea');
+  a.onclick=()=>{
+    if(reactionState==='idle'){
+      setReactionArea('wait');
+      const delay=1500+Math.random()*2500;
+      reactionTimeout=setTimeout(()=>{setReactionArea('go');reactionStart=performance.now()},delay);
+    }else if(reactionState==='wait'){
+      clearTimeout(reactionTimeout);
+      const el=document.getElementById('reactionArea');
+      el.textContent=t('reaction_early');el.className='reaction-area red';
+      setTimeout(()=>{setReactionArea('idle')},900);
+    }else if(reactionState==='go'){
+      const ms=Math.round(performance.now()-reactionStart);
+      reactionLast=ms;
+      if(!reactionBest||ms<reactionBest){reactionBest=ms;saveReactionBest()}
+      renderReactionStats();
+      const el=document.getElementById('reactionArea');
+      el.textContent=tpl('reaction_result',{ms});el.className='reaction-area blue';
+      setTimeout(()=>{setReactionArea('idle')},1400);
+    }
+  };
+  setReactionArea('idle');renderReactionStats();
+}
+function checkTttWin(b,p){
+  const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  for(const l of lines)if(l.every(i=>b[i]===p))return l;
+  return null;
+}
+function tttRender(winLine){
+  const b=document.getElementById('tttBoard');b.innerHTML='';
+  tttBoard.forEach((v,i)=>{
+    const c=document.createElement('div');
+    c.className='ttt-cell'+(v?v.toLowerCase():'')+(winLine&&winLine.includes(i)?' win':'');
+    c.textContent=v||'';
+    c.onclick=()=>tttClick(i);
+    b.appendChild(c);
+  });
+}
+function tttUpdateStats(){
+  document.getElementById('tttWins').textContent=tttWins;
+  document.getElementById('tttLosses').textContent=tttLosses;
+  document.getElementById('tttDraws').textContent=tttDraws;
+}
+function tttStatus(txt){document.getElementById('tttStatus').textContent=txt}
+function tttReset(){
+  tttBoard=Array(9).fill(null);tttOver=false;
+  tttRender();tttStatus(t('ttt_your'));
+}
+function tttClick(i){
+  if(tttOver||tttBoard[i])return;
+  tttBoard[i]='X';tttRender();
+  const w=checkTttWin(tttBoard,'X');
+  if(w){tttOver=true;tttWins++;saveTtt();tttUpdateStats();tttRender(w);tttStatus(t('ttt_win'));return}
+  if(tttBoard.every(c=>c)){tttOver=true;tttDraws++;saveTtt();tttUpdateStats();tttStatus(t('ttt_draw'));return}
+  tttStatus(t('ttt_bot'));
+  setTimeout(()=>{
+    const empty=tttBoard.map((v,i)=>v?null:i).filter(x=>x!==null);
+    if(!empty.length)return;
+    let move;
+    const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    const tryFind=(p)=>{
+      for(const l of lines){
+        const vals=l.map(i=>tttBoard[i]);
+        if(vals.filter(v=>v===p).length===2&&vals.filter(v=>!v).length===1)return l[vals.indexOf(null)];
+      }
+      return null;
+    };
+    move=tryFind('O');
+    if(move==null)move=tryFind('X');
+    if(move==null&&tttBoard[4]===null)move=4;
+    if(move==null){const corners=[0,2,6,8].filter(i=>!tttBoard[i]);if(corners.length)move=corners[Math.floor(Math.random()*corners.length)]}
+    if(move==null)move=empty[Math.floor(Math.random()*empty.length)];
+    tttBoard[move]='O';tttRender();
+    const w2=checkTttWin(tttBoard,'O');
+    if(w2){tttOver=true;tttLosses++;saveTtt();tttUpdateStats();tttRender(w2);tttStatus(t('ttt_lose'));return}
+    if(tttBoard.every(c=>c)){tttOver=true;tttDraws++;saveTtt();tttUpdateStats();tttStatus(t('ttt_draw'));return}
+    tttStatus(t('ttt_your'));
+  },350);
+}
+function renderWidgetPreview(){
+  const el=document.getElementById('wPreview');
+  if(!el)return;
+  const st=computeCurrentStatus();
+  let statusText,subjectText,timeText,progressPct,nextText,nextTimeText;
+  if(st.type==='empty'){
+    statusText=t('w_loading');
+    subjectText=t('w_demo_subject');
+    timeText=t('w_demo_time');
+    progressPct=65;
+    nextText='';
+    nextTimeText='';
+  }else if(st.type==='active'){
+    statusText=t('w_loading');
+    subjectText=st.lesson.name;
+    timeText=st.remainMin+' '+ (lang==='en'?'min':(lang==='ru'?'мин':'хв'));
+    progressPct=Math.round(st.frac*100);
+    if(st.next){nextText=st.next.name;nextTimeText=st.next.start}
+  }else if(st.type==='break'){
+    statusText=t('w_break');
+    subjectText=t('w_next')+': '+st.next.name;
+    timeText=st.remainMin+' '+ (lang==='en'?'min':(lang==='ru'?'мин':'хв'));
+    progressPct=Math.round(st.frac*100);
+    nextText=st.next.name;nextTimeText=st.next.start;
+  }else{
+    statusText=t('status_done');
+    subjectText=t('next_empty_today');
+    timeText='00:00';
+    progressPct=100;
+  }
+  const opacity=wSettings.opacity/100;
+  el.className='w-preview size-'+wSettings.size+' style-'+wSettings.style;
+  el.style.setProperty('--w-accent',wSettings.color);
+  el.style.opacity=String(opacity);
+  const isCompact=wSettings.size==='compact';
+  if(isCompact){
+    el.innerHTML=`
+      <div class="w-head">
+        <div class="w-badge">${escapeHtml(statusText)}</div>
+      </div>
+      <div class="w-subject">${escapeHtml(subjectText)}</div>
+      <div class="w-time">${escapeHtml(timeText)}</div>
+      <div class="w-progress-bg"><div class="w-progress-fill" style="width:${progressPct}%"></div></div>
+    `;
+  }else{
+    el.innerHTML=`
+      <div class="w-head">
+        <div class="w-badge">${escapeHtml(statusText)}</div>
+        <div class="w-status">${escapeHtml(subjectText.length>22?subjectText.slice(0,22)+'…':subjectText)}</div>
+      </div>
+      <div class="w-subject">${escapeHtml(subjectText)}</div>
+      <div class="w-time">${escapeHtml(timeText)}</div>
+      <div class="w-progress-bg"><div class="w-progress-fill" style="width:${progressPct}%"></div></div>
+      ${nextText?`<div class="w-next-row"><span>${t('w_next')}: <b>${escapeHtml(nextText)}</b></span><span>${escapeHtml(nextTimeText)}</span></div>`:''}
+    `;
+  }
+  document.querySelectorAll('#wSizeRow .w-size-btn').forEach(b=>{
+    b.classList.toggle('sel',b.dataset.size===wSettings.size);
+  });
+  document.querySelectorAll('#wStyleRow .w-style-btn').forEach(b=>{
+    b.classList.toggle('sel',b.dataset.style===wSettings.style);
+  });
+  document.querySelectorAll('#wColorRow .w-color-btn').forEach(b=>{
+    b.classList.toggle('sel',b.dataset.color===wSettings.color);
+  });
+  document.getElementById('wOpacityRange').value=wSettings.opacity;
+  document.getElementById('wOpacityVal').textContent=wSettings.opacity+'%';
+}
+function renderAllTexts(){
+  document.querySelectorAll('[data-t]').forEach(el=>{el.textContent=t(el.dataset.t)});
+  document.getElementById('langBtn').textContent=lang.toUpperCase();
+  document.getElementById('demoLabel').textContent=t('demo_label');
+  document.getElementById('nextLabel').textContent=t('next_label');
+  document.getElementById('firstStartLabel').textContent=t('first_start_label');
+  document.getElementById('countLabel').textContent=t('count_label');
+  document.getElementById('copyBtn').textContent=t('copy_btn');
+  document.getElementById('clearBtn').textContent=t('clear_btn');
+  document.getElementById('themesTitle').textContent=t('themes_title');
+  document.getElementById('photoTitle').textContent=t('photo_title');
+  document.getElementById('photoLabel').textContent=t('photo_label');
+  document.getElementById('photoClear').textContent=t('photo_clear');
+  document.getElementById('darkenLabel').textContent=t('darken_label');
+  document.getElementById('reactionTitle').textContent=t('reaction_title');
+  document.getElementById('reactionBestLabel').innerHTML=t('reaction_best')+' <b id="reactionBest">'+(reactionBest?reactionBest+' ms':'—')+'</b>';
+  document.getElementById('reactionLastLabel').innerHTML=t('reaction_last')+' <b id="reactionLast">'+(reactionLast!=null?reactionLast+' ms':'—')+'</b>';
+  document.getElementById('tttTitle').textContent=t('ttt_title');
+  document.getElementById('tttWinsLabel').innerHTML=t('ttt_wins')+' <b id="tttWins">'+tttWins+'</b>';
+  document.getElementById('tttLossesLabel').innerHTML=t('ttt_losses')+' <b id="tttLosses">'+tttLosses+'</b>';
+  document.getElementById('tttDrawsLabel').innerHTML=t('ttt_draws')+' <b id="tttDraws">'+tttDraws+'</b>';
+  document.getElementById('tttReset').textContent=t('ttt_reset');
+  document.getElementById('fNameLabel').textContent=t('f_name');
+  document.getElementById('fName').placeholder=t('f_name_ph');
+  document.getElementById('fStartLabel').textContent=t('f_start');
+  document.getElementById('fEndLabel').textContent=t('f_end');
+  document.getElementById('fRoomLabel').textContent=t('f_room');
+  document.getElementById('fRoom').placeholder=t('f_room_ph');
+  document.getElementById('fDurLabel').textContent=t('f_dur');
+  document.getElementById('fBreakLabel').textContent=t('f_break');
+  document.getElementById('cancelBtn').textContent=t('cancel');
+  document.getElementById('saveBtn').textContent=t('save');
+  document.getElementById('liveLabel').textContent=t('live_label');
+  document.getElementById('wSizeLabel').textContent=t('w_size_label');
+  document.getElementById('wSizeMediumLabel').textContent=t('w_size_medium');
+  document.getElementById('wSizeCompactLabel').textContent=t('w_size_compact');
+  document.getElementById('wStyleLabel').textContent=t('w_style_label');
+  document.getElementById('wStyleClassicLabel').textContent=t('w_style_classic');
+  document.getElementById('wStyleGlassLabel').textContent=t('w_style_glass');
+  document.getElementById('wStyleNeonLabel').textContent=t('w_style_neon');
+  document.getElementById('wStyleLightLabel').textContent=t('w_style_light');
+  document.getElementById('wColorLabel').textContent=t('w_color_label');
+  document.getElementById('wOpacityLabel').textContent=t('w_opacity_label');
+  document.getElementById('addWidgetBtn').textContent=t('w_add_btn');
+  document.getElementById('sheetTitle').textContent=t('sheet_title');
+  document.getElementById('sheetIosTitle').textContent=t('sheet_ios_title');
+  document.getElementById('sheetIosSteps').innerHTML=t('sheet_ios_steps');
+  document.getElementById('sheetAndroidTitle').textContent=t('sheet_android_title');
+  document.getElementById('sheetAndroidSteps').innerHTML=t('sheet_android_steps');
+  document.getElementById('sheetCloseBtn').textContent=t('sheet_close');
+  renderReactionStats();tttUpdateStats();
+  renderDays();renderAllSchedule();renderThemes();
+  renderClock();updateTimer();renderWidgetPreview();
+  if(tttOver===false&&tttBoard.every(c=>!c)){tttStatus(t('ttt_your'))}
+}
+document.getElementById('langBtn').onclick=()=>{
+  const order=['uk','ru','en'];
+  lang=order[(order.indexOf(lang)+1)%order.length];
+  saveLang();renderAllTexts();
+};
+document.getElementById('cntPlus').onclick=addLessonAuto;
+document.getElementById('cntMinus').onclick=removeLastLesson;
+document.getElementById('firstStart').onchange=e=>{
+  firstStart=e.target.value||'08:30';
+  schedule._firstStart=firstStart;
+  save();recalcTimeline();renderDays();renderAllSchedule();updateTimer();renderWidgetPreview();
+};
+document.getElementById('cancelBtn').onclick=closeModal;
+document.getElementById('saveBtn').onclick=()=>{
+  const name=document.getElementById('fName').value.trim();
+  if(!name){alert(t('alert_name'));return}
+  if(modalMode==='new'){
+    const start=document.getElementById('fStart').value;
+    const end=document.getElementById('fEnd').value;
+    const room=document.getElementById('fRoom').value.trim();
+    if(!start||!end){alert(t('alert_time'));return}
+    let dur=toMin(end)-toMin(start);
+    if(dur<0)dur+=1440;
+    if(dur<=0){alert(t('alert_time'));return}
+    const list=dayLessons(currentDay);
+    if(!schedule[currentDay])schedule[currentDay]=[];
+    schedule[currentDay].push({
+      id:Date.now()+Math.random(),name,start,end,duration:dur,breakAfter:10,room,
+      order:list.length
+    });
+    save();closeModal();
+    renderDays();renderAllSchedule();updateTimer();renderWidgetPreview();
+  }else{
+    const list=dayLessons(currentDay);
+    const idx=list.findIndex(x=>x.id===editingId);if(idx<0)return;
+    const dur=parseInt(document.getElementById('durChips').dataset.val)||45;
+    const br=parseInt(document.getElementById('breakChips').dataset.val)||10;
+    list[idx]={...list[idx],name,duration:dur,breakAfter:br};
+    schedule[currentDay]=list;save();closeModal();
+    recalcTimeline();
+    renderDays();renderAllSchedule();updateTimer();renderWidgetPreview();
+  }
+};
+document.getElementById('copyBtn').onclick=()=>{
+  const src=dayLessons(currentDay);
+  if(!src.length){alert(t('alert_no_lessons'));return}
+  for(let i=0;i<5;i++){
+    if(i===currentDay)continue;
+    schedule[i]=src.map((l,j)=>({...l,id:Date.now()+Math.random()+i*100+j,order:j}));
+  }
+  save();renderDays();renderAllSchedule();updateTimer();renderWidgetPreview();
+};
+document.getElementById('clearBtn').onclick=()=>{
+  if(!dayList(currentDay).length)return;
+  if(!confirm(t('confirm_clear')))return;
+  schedule[currentDay]=[];
+  save();renderDays();renderAllSchedule();updateTimer();renderWidgetPreview();
+};
+document.getElementById('demoSwitch').onclick=function(){
+  this.classList.toggle('on');
+  demo=this.classList.contains('on');
+  if(demo){demoStart=Date.now();demoDuration=120;setRing(1,false)}
+  else{updateTimer()}
+};
+document.getElementById('photoInput').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{userPhoto=r.result;savePhoto();applyPhoto()};
+  r.readAsDataURL(f);
+};
+document.getElementById('photoClear').onclick=()=>{
+  userPhoto=null;savePhoto();applyPhoto();
+  document.getElementById('photoInput').value='';
+};
+document.getElementById('darkenRange').value=darken;
+document.getElementById('darkenRange').oninput=e=>{
+  darken=parseInt(e.target.value)||0;
+  saveDarken();applyPhoto();
+};
+document.getElementById('tttReset').onclick=tttReset;
+document.querySelectorAll('#wSizeRow .w-size-btn').forEach(b=>{
+  b.onclick=()=>{wSettings.size=b.dataset.size;saveWidgetSettings();renderWidgetPreview()};
+});
+document.querySelectorAll('#wStyleRow .w-style-btn').forEach(b=>{
+  b.onclick=()=>{wSettings.style=b.dataset.style;saveWidgetSettings();renderWidgetPreview()};
+});
+document.querySelectorAll('#wColorRow .w-color-btn').forEach(b=>{
+  b.onclick=()=>{wSettings.color=b.dataset.color;saveWidgetSettings();renderWidgetPreview()};
+});
+document.getElementById('wOpacityRange').oninput=e=>{
+  wSettings.opacity=parseInt(e.target.value)||100;
+  saveWidgetSettings();renderWidgetPreview();
+};
+document.getElementById('addWidgetBtn').onclick=()=>{
+  document.getElementById('sheetOverlay').classList.add('show');
+};
+document.getElementById('sheetCloseBtn').onclick=()=>{
+  document.getElementById('sheetOverlay').classList.remove('show');
+};
+document.getElementById('sheetOverlay').onclick=e=>{
+  if(e.target===document.getElementById('sheetOverlay')){
+    document.getElementById('sheetOverlay').classList.remove('show');
+  }
+};
+document.querySelectorAll('.nav-btn').forEach(btn=>{
+  btn.onclick=()=>{
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.getElementById('view-'+btn.dataset.view).classList.add('active');
+    if(btn.dataset.view==='widgets')renderWidgetPreview();
+  };
+});
+applyTheme();applyPhoto();
+renderAllTexts();
+setupReaction();
+tttReset();
+setInterval(()=>{
+  renderClock();
+  updateTimer();
+  if(document.getElementById('view-widgets').classList.contains('active'))renderWidgetPreview();
+},250);
 </script>
 </body>
 </html>
