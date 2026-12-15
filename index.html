@@ -406,6 +406,7 @@ function cleanName(s){
   s=s.replace(/Математика/gi,"Математика");
   s=s.replace(/[©®™|@#№<>~^_*+=]/g," ");
   s=s.replace(/\bДЗ\b/gi," ").replace(/Д\/З/gi," ").replace(/\bд\.?\s?з\.?\b/gi," ");
+  s=s.replace(/\s+3\s*$/," ");
   s=s.replace(/[^\p{L}\p{N}\s.\-–—'’]/gu," ");
   s=s.replace(/\s+/g," ").trim();
   s=s.replace(/[\s\-–—.]+$/g,"");
@@ -504,10 +505,13 @@ function preprocessImage(file){
       else if(h>maxSide){w=Math.round(w*maxSide/h);h=maxSide}
       const cropW=Math.floor(w*0.78);
       const c=document.createElement("canvas");
-      c.width=cropW;c.height=h;
+      c.width=cropW*2;
+      c.height=h*2;
       const ctx=c.getContext("2d");
+      ctx.imageSmoothingEnabled=true;
+      ctx.imageSmoothingQuality="high";
       try{ctx.filter="contrast(180%) grayscale(100%)"}catch(e){}
-      ctx.drawImage(img,0,0,cropW,h,0,0,cropW,h);
+      ctx.drawImage(img,0,0,cropW,h,0,0,c.width,c.height);
       try{ctx.filter="none"}catch(e){}
       URL.revokeObjectURL(url);
       resolve(c);
