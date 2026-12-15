@@ -398,9 +398,11 @@ const cap=s=>s.charAt(0).toUpperCase()+s.slice(1),clamp=(v,a,b)=>Math.min(b,Math
 const KEYS={lessons:"sch.lessons.v6",settings:"sch.settings.v6",notif:"sch.notif.v6"};
 const Store={get(k,f){try{const r=localStorage.getItem(k);return r?JSON.parse(r):f}catch(e){return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){console.error(e);return false}}};
 const STD_TIMES=[["08:30","09:15"],["09:25","10:10"],["10:25","11:10"],["11:20","12:05"],["12:15","13:00"],["13:10","13:55"],["14:05","14:50"],["15:00","15:45"]];
+const NAV_WORDS=/^(головна|навчання|цікаве|меню|профіль|налаштування|дзвінки|оцінки|щоденник|розклад|вхід|вихід|назад|далі|ok|okay)$/i;
 function cleanName(s){
+  s=s.replace(/5\s*[ТT][ЕE][МM]/gi,"STEM");
   s=s.replace(/[©®™|@#№<>~^_*+=]/g," ");
-  s=s.replace(/\bДЗ\b/gi," ").replace(/Д\/З/g," ").replace(/\bд\.з\.?\b/gi," ");
+  s=s.replace(/\bДЗ\b/gi," ").replace(/Д\/З/gi," ").replace(/\bд\.?\s?з\.?\b/gi," ");
   s=s.replace(/[^\p{L}\p{N}\s.\-–—'’]/gu," ");
   s=s.replace(/\s+/g," ").trim();
   s=s.replace(/[\s\-–—.]+$/g,"");
@@ -410,75 +412,63 @@ function cleanName(s){
 }
 function isJunkLine(l){
   if(!l)return true;
+  if(NAV_WORDS.test(l))return true;
   const letters=(l.match(/[A-Za-zА-Яа-яЇїІіЄєҐґЁё]/g)||[]).length;
   if(letters<3)return true;
   if(/^(понеділок|вівторок|середа|четвер|п'?ятниця|субота|неділя|пн|вт|ср|чт|пт|сб|нд)\b/i.test(l)&&l.length<30)return true;
   if(/^(січ|лют|берез|квіт|трав|черв|лип|серп|вер|жовт|лист|груд)/i.test(l)&&l.length<40)return true;
   if(/^\d{1,2}[./]\d{1,2}[./]?\d{0,4}$/.test(l))return true;
-  if(/^(дата|день|тиждень|розклад|дзвінки)/i.test(l)&&l.length<25)return true;
+  if(/^(дата|день|тиждень|дзвінки)/i.test(l)&&l.length<25)return true;
   return false;
 }
 function parseScheduleText(raw){
   const lines=raw.split(/\r?\n/).map(l=>l.replace(/\s+/g," ").trim()).filter(l=>l.length>0);
   const fullTimeRe=/(\d{1,2})\s*[:.]\s*(\d{2})\s*[-–—]\s*(\d{1,2})\s*[:.]\s*(\d{2})/;
-  const onlyTimeRe=/^[\s\-–—(]*(\d{1,2})\s*[:.]\s*(\d{2})\s*[-–—]\s*(\d{1,2})\s*[:.]\s*(\d{2})[\s\-–—)]*$/;
   const out=[];
-  let pendingName=null;
-  let autoIdx=0;
-  for(let rawLine of lines){
-    let line=rawLine;
+  let currentTitle="";
+  let lastTimeLineIdx=-1;
+  const times=[];
+  for(let i=0;i<lines.length;i++){
+    const m=lines[i].match(fullTimeRe);
+    if(m){times.push({idx:i,start:`${pad(+m[1])}:${m[2]}`,end:`${pad(+m[3])}:${m[4]}`})}
+  }
+  if(times.length===0)return [];
+  lastTimeLineIdx=times[times.length-1].idx;
+  const timeByIdx=new Map(times.map(t=>[t.idx,t]));
+  for(let i=0;i<=lastTimeLineIdx;i++){
+    let line=lines[i];
     if(isJunkLine(line))continue;
-    const om=line.match(onlyTimeRe);
-    if(om){
-      const start=`${pad(+om[1])}:${om[2]}`,end=`${pad(+om[3])}:${om[4]}`;
-      if(pendingName){
-        out.push({name:pendingName,start,end});
-        pendingName=null;
+    const t=timeByIdx.get(i);
+    if(t){
+      const titlePart=cleanName(line.replace(fullTimeRe," "));
+      let name=currentTitle;
+      if(titlePart&&titlePart.length>=2){
+        name=name?(name+" "+titlePart).trim():titlePart;
+      }
+      name=cleanName(name);
+      if(name&&name.length>=2){
+        out.push({name,start:t.start,end:t.end});
       }else if(out.length>0){
         const last=out[out.length-1];
-        if(!last.start||last.auto){last.start=start;last.end=end;last.auto=false}
+        last.start=t.start;last.end=t.end;
       }
-      continue;
-    }
-    const tm=line.match(fullTimeRe);
-    if(tm){
-      const start=`${pad(+tm[1])}:${tm[2]}`,end=`${pad(+tm[3])}:${tm[4]}`;
-      const namePart=cleanName(line.replace(fullTimeRe," "));
-      if(namePart.length>=2){
-        out.push({name:namePart,start,end});
-        pendingName=null;
-      }else if(pendingName){
-        out.push({name:pendingName,start,end});
-        pendingName=null;
-      }else if(out.length>0){
-        const last=out[out.length-1];
-        if(!last.start||last.auto){last.start=start;last.end=end;last.auto=false}
-      }
+      currentTitle="";
       continue;
     }
     const cleaned=cleanName(line);
-    if(cleaned.length<3)continue;
-    if(pendingName){
-      pendingName=(pendingName+" "+cleaned).trim();
-    }else{
-      pendingName=cleaned;
-    }
+    if(cleaned.length<2)continue;
+    if(NAV_WORDS.test(cleaned))continue;
+    currentTitle=currentTitle?(currentTitle+" "+cleaned).trim():cleaned;
   }
-  if(pendingName){
-    if(autoIdx<STD_TIMES.length){
-      out.push({name:pendingName,start:STD_TIMES[autoIdx][0],end:STD_TIMES[autoIdx][1],auto:true});
-    }
-  }
-  let needAuto=out.filter(x=>!x.start||x.auto).length;
-  let autoPos=0;
+  let autoIdx=0;
   out.forEach(x=>{
-    if(!x.start||x.auto){
-      const t=STD_TIMES[Math.min(autoPos,STD_TIMES.length-1)];
-      x.start=t[0];x.end=t[1];
-      autoPos++;
+    if(!x.start||!x.end){
+      const tt=STD_TIMES[Math.min(autoIdx,STD_TIMES.length-1)];
+      x.start=tt[0];x.end=tt[1];
+      autoIdx++;
     }
   });
-  return out.map(x=>({name:x.name,start:x.start,end:x.end}));
+  return out;
 }
 async function runOCR(file){
   const status=$("#ocrStatus");
