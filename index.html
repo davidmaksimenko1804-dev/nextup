@@ -398,7 +398,8 @@ const cap=s=>s.charAt(0).toUpperCase()+s.slice(1),clamp=(v,a,b)=>Math.min(b,Math
 const KEYS={lessons:"sch.lessons.v6",settings:"sch.settings.v6",notif:"sch.notif.v6"};
 const Store={get(k,f){try{const r=localStorage.getItem(k);return r?JSON.parse(r):f}catch(e){return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){console.error(e);return false}}};
 const STD_TIMES=[["08:30","09:15"],["09:25","10:10"],["10:25","11:10"],["11:20","12:05"],["12:15","13:00"],["13:10","13:55"],["14:05","14:50"],["15:00","15:45"]];
-const NAV_WORDS=/^(головна|навчання|цікаве|меню|профіль|налаштування|дзвінки|оцінки|щоденник|розклад|вхід|вихід|назад|далі|сьогодні|ok|okay)$/i;
+const STOP_WORDS=/^(головна|навчання|цікаве|меню|профіль|налаштування|дзвінки|оцінки|щоденник|розклад|вхід|вихід|назад|далі|сьогодні|ok|okay)$/i;
+const NAV_STOP=/^(головна|навчання|цікаве|меню)$/i;
 function cleanName(s){
   s=s.replace(/5\s*[ТT][ЕE][МM]/gi,"STEM");
   s=s.replace(/[©®™|@#№<>~^_*+=]/g," ");
@@ -412,9 +413,10 @@ function cleanName(s){
 }
 function isJunkLine(l){
   if(!l)return true;
-  if(NAV_WORDS.test(l))return true;
   const letters=(l.match(/[A-Za-zА-Яа-яЇїІіЄєҐґЁё]/g)||[]).length;
   if(letters<3)return true;
+  const runs=l.match(/[A-Za-zА-Яа-яЇїІіЄєҐґЁё]{4,}/g);
+  if(!runs||runs.length===0)return true;
   if(/^(понеділок|вівторок|середа|четвер|п'?ятниця|субота|неділя|пн|вт|ср|чт|пт|сб|нд)\b/i.test(l)&&l.length<30)return true;
   if(/^(січ|лют|берез|квіт|трав|черв|лип|серп|вер|жовт|лист|груд)/i.test(l)&&l.length<40)return true;
   if(/^\d{1,2}[./]\d{1,2}[./]?\d{0,4}$/.test(l))return true;
@@ -426,41 +428,50 @@ function parseScheduleText(raw){
   const timeRe=/(\d{1,2})\s*[:.,\s]\s*(\d{2})\s*[-–—]\s*(\d{1,2})\s*[:.,\s]\s*(\d{2})/;
   const out=[];
   let currentTitle="";
+  let stopReading=false;
   const times=[];
   for(let i=0;i<lines.length;i++){
     const m=lines[i].match(timeRe);
     if(m&&+m[1]<=23&&+m[3]<=23&&+m[2]<=59&&+m[4]<=59){times.push({idx:i,start:`${pad(+m[1])}:${pad(+m[2])}`,end:`${pad(+m[3])}:${pad(+m[4])}`})}
   }
-  if(times.length>0){
-    const lastIdx=times[times.length-1].idx;
-    const timeByIdx=new Map(times.map(t=>[t.idx,t]));
-    for(let i=0;i<=lastIdx;i++){
-      const line=lines[i];
-      if(isJunkLine(line))continue;
-      const t=timeByIdx.get(i);
-      if(t){
-        const titlePart=cleanName(line.replace(timeRe," "));
-        let name=currentTitle;
-        if(titlePart&&titlePart.length>=2){name=name?(name+" "+titlePart).trim():titlePart}
-        name=cleanName(name);
-        if(name&&name.length>=2){out.push({name,start:t.start,end:t.end})}
-        else if(out.length>0){const last=out[out.length-1];last.start=t.start;last.end=t.end}
-        currentTitle="";
-        continue;
-      }
-      const cleaned=cleanName(line);
-      if(cleaned.length<2)continue;
-      if(NAV_WORDS.test(cleaned))continue;
-      currentTitle=currentTitle?(currentTitle+" "+cleaned).trim():cleaned;
+  const timeByIdx=new Map(times.map(t=>[t.idx,t]));
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i];
+    if(NAV_STOP.test(line)){stopReading=true;break}
+    if(stopReading)break;
+    if(isJunkLine(line))continue;
+    const t=timeByIdx.get(i);
+    if(t){
+      const titlePart=cleanName(line.replace(timeRe," "));
+      let name=currentTitle;
+      if(titlePart&&titlePart.length>=2){name=name?(name+" "+titlePart).trim():titlePart}
+      name=cleanName(name);
+      if(name&&name.length>=2){out.push({name,start:t.start,end:t.end})}
+      else if(out.length>0){const last=out[out.length-1];last.start=t.start;last.end=t.end}
+      currentTitle="";
+      continue;
     }
-    if(out.length>0)return out;
+    const cleaned=cleanName(line);
+    if(cleaned.length<2)continue;
+    if(STOP_WORDS.test(cleaned))continue;
+    if(currentTitle&&/^[а-яіїєґa-z]/.test(cleaned)){
+      currentTitle=(currentTitle+" "+cleaned).trim();
+    }else if(currentTitle&&/^[А-ЯІЇЄҐA-Z]/.test(cleaned)&&!/[.!?]$/.test(currentTitle)&&cleaned.length<15){
+      currentTitle=(currentTitle+" "+cleaned).trim();
+    }else{
+      currentTitle=cleaned;
+    }
   }
+  if(out.length>0)return out;
   const fallback=[];
+  let fbStop=false;
   for(const line of lines){
+    if(NAV_STOP.test(line)){fbStop=true;break}
+    if(fbStop)break;
     if(isJunkLine(line))continue;
     const cleaned=cleanName(line);
     if(cleaned.length<3)continue;
-    if(NAV_WORDS.test(cleaned))continue;
+    if(STOP_WORDS.test(cleaned))continue;
     fallback.push(cleaned);
   }
   const result=[];
@@ -470,14 +481,39 @@ function parseScheduleText(raw){
   });
   return result;
 }
+function preprocessImage(file){
+  return new Promise(resolve=>{
+    const img=new Image();
+    const url=URL.createObjectURL(file);
+    img.onload=()=>{
+      const maxSide=2200;
+      let w=img.naturalWidth,h=img.naturalHeight;
+      if(w>h&&w>maxSide){h=Math.round(h*maxSide/w);w=maxSide}
+      else if(h>maxSide){w=Math.round(w*maxSide/h);h=maxSide}
+      const c=document.createElement("canvas");
+      c.width=w;c.height=h;
+      const ctx=c.getContext("2d");
+      try{ctx.filter="contrast(180%) grayscale(100%)"}catch(e){}
+      ctx.drawImage(img,0,0,w,h);
+      try{ctx.filter="none"}catch(e){}
+      URL.revokeObjectURL(url);
+      resolve(c);
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);resolve(null)};
+    img.src=url;
+  });
+}
 async function runOCR(file){
   const status=$("#ocrStatus");
   if(!window.Tesseract){showToast("Tesseract не завантажено");return}
-  status.style.display="block";status.textContent="Розпізнаю текст з фото... 0%";
+  status.style.display="block";status.textContent="Підготовка зображення...";
   let worker;
   try{
+    const canvas=await preprocessImage(file);
+    if(!canvas){status.style.display="none";showToast("Не вдалося обробити фото");return}
+    status.textContent="Розпізнаю текст з фото... 0%";
     worker=await Tesseract.createWorker("ukr+rus",1,{logger:m=>{if(m.status==="recognizing text"){const p=Math.round((m.progress||0)*100);status.textContent=`Розпізнаю текст з фото... ${p}%`}}});
-    const {data}=await worker.recognize(file);
+    const {data}=await worker.recognize(canvas);
     await worker.terminate();
     status.textContent="Обробка результату...";
     const parsed=parseScheduleText(data.text||"");
