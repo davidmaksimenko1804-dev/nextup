@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="uk">
 <head>
-  <link rel="manifest" href="manifest.json">
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no"/>
 <meta name="theme-color" content="#0a0a0c"/>
@@ -12,6 +11,7 @@
 <meta name="format-detection" content="telephone=no"/>
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230a84ff'/%3E%3Cstop offset='1' stop-color='%235e5ce6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='192' height='192' rx='42' fill='url(%23g)'/%3E%3Cpath d='M60 70h72M60 96h72M60 122h48' stroke='white' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E"/>
 <title>Розклад уроків</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
 :root{--bg:#0a0a0c;--bg-card:rgba(28,28,30,.72);--bg-elev:rgba(44,44,46,.72);--text:#fff;--text-dim:#8e8e93;--text-soft:#c7c7cc;--accent:#0a84ff;--danger:#ff453a;--success:#30d158;--border:rgba(255,255,255,.08);--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",sans-serif}
@@ -367,6 +367,8 @@ body.theme-light .app-title{background:linear-gradient(180deg,#1c1c1e,#48484a);-
 <div class="settings-group">
 <h3 class="group-title">Дані</h3>
 <button type="button" class="btn btn-ghost full" id="fillSampleBtn">Заповнити прикладом</button>
+<label class="btn btn-primary full file-btn" id="ocrBtnLabel"><input type="file" accept="image/*" id="ocrImageInput" hidden/>📷 Розпізнати розклад з фото</label>
+<div class="hint" id="ocrStatus" style="display:none;text-align:center;font-weight:600"></div>
 <button type="button" class="btn btn-danger full" id="clearAllLessonsBtn">Очистити розклад</button>
 </div>
 <div class="form-actions"><button type="button" class="btn btn-ghost" id="resetSettingsBtn">Скинути дизайн</button><button type="button" class="btn btn-primary" id="closeSettingsBtn">Готово</button></div>
@@ -395,6 +397,42 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const KEYS={lessons:"sch.lessons.v6",settings:"sch.settings.v6",notif:"sch.notif.v6"};
 const Store={get(k,f){try{const r=localStorage.getItem(k);return r?JSON.parse(r):f}catch(e){return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){console.error(e);return false}}};
+const STD_TIMES=[["08:30","09:15"],["09:25","10:10"],["10:25","11:10"],["11:20","12:05"],["12:15","13:00"],["13:10","13:55"],["14:05","14:50"],["15:00","15:45"]];
+function parseScheduleText(raw){
+  const lines=raw.split(/\r?\n/).map(l=>l.replace(/\s+/g," ").trim()).filter(l=>l.length>1);
+  const timeRe=/(\d{1,2})[:.\s](\d{2})\s*[-–—]\s*(\d{1,2})[:.\s](\d{2})/;
+  const singleTimeRe=/(?:^|\s)(\d{1,2})[:.](\d{2})(?:\s|$)/;
+  const out=[];let autoIdx=0;
+  for(const line of lines){
+    if(/^(понеділок|вівторок|середа|четвер|п'?ятниця|субота|неділя|пн|вт|ср|чт|пт|сб|нд)/i.test(line)&&line.length<25)continue;
+    let m=line.match(timeRe);
+    if(m){const start=`${pad(+m[1])}:${m[2]}`,end=`${pad(+m[3])}:${m[4]}`;const name=line.replace(timeRe,"").replace(/^[\s\-–—:.]+|[\s\-–—:.]+$/g,"").trim();if(name.length>=2)out.push({name,start,end});continue}
+    m=line.match(singleTimeRe);
+    if(m){const start=`${pad(+m[1])}:${m[2]}`;const sMin=timeToMin(start),eMin=sMin+45;const end=`${pad(Math.floor(eMin/60))}:${pad(eMin%60)}`;const name=line.replace(singleTimeRe,"").replace(/^[\s\-–—:.]+|[\s\-–—:.]+$/g,"").trim();if(name.length>=2)out.push({name,start,end});continue}
+    if(/^[\d\s.,;:\-–—()]+$/.test(line))continue;
+    if(line.length<3)continue;
+    if(autoIdx<STD_TIMES.length){out.push({name:line,start:STD_TIMES[autoIdx][0],end:STD_TIMES[autoIdx][1]});autoIdx++}
+  }
+  return out;
+}
+async function runOCR(file){
+  const status=$("#ocrStatus");
+  if(!window.Tesseract){showToast("Tesseract не завантажено");return}
+  status.style.display="block";status.textContent="Розпізнаю текст з фото... 0%";
+  let worker;
+  try{
+    worker=await Tesseract.createWorker("ukr+rus",1,{logger:m=>{if(m.status==="recognizing text"){const p=Math.round((m.progress||0)*100);status.textContent=`Розпізнаю текст з фото... ${p}%`}}});
+    const {data}=await worker.recognize(file);
+    await worker.terminate();
+    status.textContent="Обробка результату...";
+    const parsed=parseScheduleText(data.text||"");
+    if(parsed.length===0){status.style.display="none";showToast("Не вдалося розпізнати уроки");return}
+    const day=state.selectedDay;
+    parsed.forEach((p,i)=>{state.lessons.push({id:uid(),name:p.name,room:"",note:"",start:p.start,end:p.end,day,color:LESSON_COLORS[i%LESSON_COLORS.length]})});
+    saveLessons();renderDaysNav();renderLessons();updateWidget();
+    status.style.display="none";showToast(`Додано ${parsed.length} уроків у ${DAYS_FULL[day]}`);
+  }catch(e){console.error(e);if(worker){try{await worker.terminate()}catch(_){}}status.style.display="none";showToast("Помилка розпізнавання")}
+}
 function getSampleLessons(){const s=[{day:1,name:"Українська мова",room:"Каб. 204",note:"Впр. 5, ст. 12",start:"08:30",end:"09:15",color:"#0a84ff"},{day:1,name:"Математика",room:"Каб. 312",note:"§7, №12-15",start:"09:25",end:"10:10",color:"#5e5ce6"},{day:1,name:"Англійська мова",room:"Каб. 108",note:"Unit 3",start:"10:25",end:"11:10",color:"#30d158"},{day:2,name:"Алгебра",room:"Каб. 312",note:"Рівняння",start:"08:30",end:"09:15",color:"#5e5ce6"},{day:2,name:"Фізика",room:"Каб. 401",note:"Лабораторна",start:"09:25",end:"10:10",color:"#ff9f0a"},{day:2,name:"Біологія",room:"Каб. 207",note:"",start:"10:25",end:"11:10",color:"#30d158"},{day:3,name:"Геометрія",room:"Каб. 312",note:"Теорема Піфагора",start:"08:30",end:"09:15",color:"#bf5af2"},{day:3,name:"Хімія",room:"Каб. 209",note:"",start:"09:25",end:"10:10",color:"#ff375f"},{day:3,name:"Англійська мова",room:"Каб. 108",note:"Writing task",start:"10:25",end:"11:10",color:"#0a84ff"},{day:4,name:"Фізика",room:"Каб. 401",note:"",start:"08:30",end:"09:15",color:"#ff9f0a"},{day:4,name:"Українська мова",room:"Каб. 204",note:"Твір",start:"09:25",end:"10:10",color:"#0a84ff"},{day:5,name:"Біологія",room:"Каб. 207",note:"",start:"08:30",end:"09:15",color:"#30d158"},{day:5,name:"Геометрія",room:"Каб. 312",note:"Задачі",start:"09:25",end:"10:10",color:"#bf5af2"},{day:6,name:"Хімія",room:"Каб. 209",note:"",start:"09:00",end:"09:45",color:"#ff375f"}];return s.map(l=>({id:uid(),...l}))}
 const THEMES={
 glass:{bgColor:"#0a84ff",bgImage:null,tint:35,textColor:"#ffffff",fontSize:16,radius:28,wallpaper:true,lightMode:false,zoom:100,posX:50,posY:50,accent:"#0a84ff",timerStyle:"standard"},
@@ -527,6 +565,7 @@ $$(".theme-preset").forEach(b=>b.addEventListener("click",()=>applyTheme(b.datas
 $$(".timer-style-btn").forEach(b=>b.addEventListener("click",()=>{state.settings.timerStyle=b.dataset.style;saveSettings();renderTimerStyleSelection();applyWidgetStyle()}));
 $("#resetSettingsBtn").addEventListener("click",()=>{if(!confirm("Скинути всі налаштування дизайну?"))return;const dm=state.settings.demoMode;state.settings={...DEFAULT_SETTINGS,demoMode:dm};saveSettings();applyWidgetStyle();syncSettingsUI();showToast("Дизайн скинуто")});
 $("#fillSampleBtn").addEventListener("click",()=>{if(state.lessons.length>0&&!confirm("Додати приклади до існуючого?"))return;state.lessons=state.lessons.concat(getSampleLessons());saveLessons();renderDaysNav();renderLessons();updateWidget();showToast("Приклади додано")});
+$("#ocrImageInput").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;if(file.size>15*1024*1024){showToast("Макс. 15 МБ");e.target.value="";return}runOCR(file).finally(()=>{e.target.value=""})});
 $("#clearAllLessonsBtn").addEventListener("click",()=>{if(!confirm("Ви впевнені?"))return;state.lessons=[];saveLessons();renderDaysNav();renderLessons();updateWidget();showToast("Розклад очищено")});
 $("#enableNotifBtn").addEventListener("click",enableNotifications);
 $("#testNotifBtn").addEventListener("click",()=>{ensureAudio();playSound();if("Notification"in window&&Notification.permission==="granted"){const f=state.lessons[0];fireNotif(f||{id:"t",name:"Тест",room:"Перевірка",start:"12:00"})}else showToast("Звук відтворено")});
