@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="uk">
 <head>
@@ -403,13 +402,19 @@ const STOP_WORDS=/^(головна|навчання|цікаве|меню|про
 const NAV_STOP=/^(головна|навчання|цікаве|меню)$/i;
 function cleanName(s){
   s=s.replace(/5\s*[ТT][ЕE][МM]/gi,"STEM");
+  s=s.replace(/География/gi,"Географія");
+  s=s.replace(/Математика/gi,"Математика");
   s=s.replace(/[©®™|@#№<>~^_*+=]/g," ");
   s=s.replace(/\bДЗ\b/gi," ").replace(/Д\/З/gi," ").replace(/\bд\.?\s?з\.?\b/gi," ");
   s=s.replace(/[^\p{L}\p{N}\s.\-–—'’]/gu," ");
   s=s.replace(/\s+/g," ").trim();
   s=s.replace(/[\s\-–—.]+$/g,"");
   const parts=s.split(" ");
-  while(parts.length>1&&parts[parts.length-1].length<=1){parts.pop()}
+  while(parts.length>1){
+    const last=parts[parts.length-1];
+    if(last.length<=2&&/^[A-Za-zА-Яа-яЇїІіЄєҐґЁё]{1,2}$/.test(last)){parts.pop();continue}
+    break;
+  }
   return parts.join(" ").trim();
 }
 function isJunkLine(l){
@@ -429,7 +434,7 @@ function parseScheduleText(raw){
   const timeRe=/(\d{1,2})\s*[:.,\s]\s*(\d{2})\s*[-–—]\s*(\d{1,2})\s*[:.,\s]\s*(\d{2})/;
   const out=[];
   let currentTitle="";
-  let stopReading=false;
+  let currentHasTime=false;
   const times=[];
   for(let i=0;i<lines.length;i++){
     const m=lines[i].match(timeRe);
@@ -438,8 +443,10 @@ function parseScheduleText(raw){
   const timeByIdx=new Map(times.map(t=>[t.idx,t]));
   for(let i=0;i<lines.length;i++){
     const line=lines[i];
-    if(NAV_STOP.test(line)){stopReading=true;break}
-    if(stopReading)break;
+    if(NAV_STOP.test(line)){
+      if(out.length>0&&!currentHasTime){out.pop()}
+      break;
+    }
     if(isJunkLine(line))continue;
     const t=timeByIdx.get(i);
     if(t){
@@ -450,25 +457,29 @@ function parseScheduleText(raw){
       if(name&&name.length>=2){out.push({name,start:t.start,end:t.end})}
       else if(out.length>0){const last=out[out.length-1];last.start=t.start;last.end=t.end}
       currentTitle="";
+      currentHasTime=true;
       continue;
     }
     const cleaned=cleanName(line);
     if(cleaned.length<2)continue;
     if(STOP_WORDS.test(cleaned))continue;
-    if(currentTitle&&/^[а-яіїєґa-z]/.test(cleaned)){
+    if(currentTitle&&!/[.!?]$/.test(currentTitle)&&/^[а-яіїєґa-z]/.test(cleaned)){
       currentTitle=(currentTitle+" "+cleaned).trim();
-    }else if(currentTitle&&/^[А-ЯІЇЄҐA-Z]/.test(cleaned)&&!/[.!?]$/.test(currentTitle)&&cleaned.length<15){
-      currentTitle=(currentTitle+" "+cleaned).trim();
+      currentHasTime=false;
     }else{
+      if(currentTitle&&!currentHasTime&&currentTitle.length>=3){
+        const t2=STD_TIMES[Math.min(out.length,STD_TIMES.length-1)];
+        out.push({name:cleanName(currentTitle),start:t2[0],end:t2[1]});
+      }
       currentTitle=cleaned;
+      currentHasTime=false;
     }
   }
+  if(currentTitle&&out.length>0&&!currentHasTime){}
   if(out.length>0)return out;
   const fallback=[];
-  let fbStop=false;
   for(const line of lines){
-    if(NAV_STOP.test(line)){fbStop=true;break}
-    if(fbStop)break;
+    if(NAV_STOP.test(line))break;
     if(isJunkLine(line))continue;
     const cleaned=cleanName(line);
     if(cleaned.length<3)continue;
@@ -491,11 +502,12 @@ function preprocessImage(file){
       let w=img.naturalWidth,h=img.naturalHeight;
       if(w>h&&w>maxSide){h=Math.round(h*maxSide/w);w=maxSide}
       else if(h>maxSide){w=Math.round(w*maxSide/h);h=maxSide}
+      const cropW=Math.floor(w*0.78);
       const c=document.createElement("canvas");
-      c.width=w;c.height=h;
+      c.width=cropW;c.height=h;
       const ctx=c.getContext("2d");
       try{ctx.filter="contrast(180%) grayscale(100%)"}catch(e){}
-      ctx.drawImage(img,0,0,w,h);
+      ctx.drawImage(img,0,0,cropW,h,0,0,cropW,h);
       try{ctx.filter="none"}catch(e){}
       URL.revokeObjectURL(url);
       resolve(c);
